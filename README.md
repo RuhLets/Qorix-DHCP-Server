@@ -5,7 +5,7 @@
 ![Platform](https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04-E95420)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/pydhcpd-server)
 
-Ubuntu Linux (22.04 / 24.04) üzerinde çalışan; ağdaki tüm istemcilere (**Windows, Linux, macOS, VoIP telefonlar, PXE/SCCM ve ağ cihazları**) hizmet veren yüksek erişilebilirlikli (HA) **DHCPv4 & DHCPv6 sunucusu** ve yerleşik **Web Yönetim Konsolu**.
+Ubuntu Linux üzerinde çalışan; ağdaki tüm istemcilere (**Windows, Linux, macOS, VoIP telefonlar, PXE/SCCM ve ağ cihazları**) hizmet veren yüksek erişilebilirlikli (HA) **DHCPv4 & DHCPv6 sunucusu** ve yerleşik **Web Yönetim Konsolu**.
 
 Windows Server DHCP'nin gelişmiş özellik setini (politikalar, çift SCCM/PXE, failover, rezervasyon seçenekleri, filtreler, XML aktarım) hafif, tek servisli ve modern bir Linux çözümüne taşır.
 
