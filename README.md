@@ -1,6 +1,6 @@
 # pydhcpd-server
 
-Ubuntu Linux (22.04 / 24.04) için geliştirilmiş yüksek erişilebilirlikli (HA) **DHCPv4 ve DHCPv6 sunucusu** ve yerleşik **Web Yönetim Konsolu**.
+Ubuntu Linux (22.04 / 24.04) üzerinde çalışan; ağdaki tüm istemcilere (Windows, Linux, macOS, VoIP, PXE/SCCM ve ağ cihazları) yönelik yüksek erişilebilirlikli (HA) **DHCPv4 ve DHCPv6 sunucusu** ve yerleşik **Web Yönetim Konsolu**.
 
 ## Özellikler
 - **DHCPv4 & DHCPv6 (20.000+ İstemci Ölçeği):** Çoklu VLAN/havuz (scope), tekil ve aralık hariç tutma (exclusions), sabit MAC/DUID rezervasyonları, rezervasyona özel seçenekler, superscope, DHCP Relay (`giaddr`, Cisco/Aruba Option 82 Switch/Port çözümleme, Option 118/82.5), BOOTP ve çift SCCM/WDS PXE (UEFI + BIOS) politikaları.
