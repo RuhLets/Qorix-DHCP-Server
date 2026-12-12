@@ -76,7 +76,7 @@ Codespace açıldığında örnek bir demo DHCP sunucusu (**Port 8067**) ve Sana
 
 ---
 
-## Kurulum (Ubuntu 22.04 / 24.04)
+## Kurulum
 
 ```bash
 git clone https://github.com/RuhLets/pydhcpd-server.git
@@ -89,15 +89,6 @@ sudo bash deploy/install-ubuntu.sh
 
 Kurulum sonrası Web Yönetim Paneli **`https://<SUNUCU_IP>/`** adresinden açılır (`http://` istekleri otomatik olarak HTTPS'e yönlendirilir).  
 Varsayılan giriş: **`admin` / `admin123`** *(ilk girişte kullanıcılar ekranından değiştirmeniz önerilir).*
-
-### Mevcut Kurulumu Güncelleme
-`/etc/pydhcpd/config.yaml`, `/etc/pydhcpd/tls/` sertifikalarınız, `/var/lib/pydhcpd/leases.db` veritabanınız ve `/var/log/pydhcpd/` loglarınız korunarak yalnızca uygulama kodunu güncellemek için:
-
-```bash
-sudo bash deploy/update-ubuntu.sh
-```
-
----
 
 ## Servis ve CLI Komutları
 
