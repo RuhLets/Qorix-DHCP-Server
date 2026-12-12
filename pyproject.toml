@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pydhcpd-server"
+version = "1.0.0"
+description = "Python DHCPv4/DHCPv6 sunucusu (HA Failover, DDNS, PXE/SCCM, Web Yönetim Paneli)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "PyYAML>=6.0",
+    "aiohttp>=3.9",
+    "dnspython>=2.6",
+    "ldap3>=2.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+pydhcpd = "pydhcpd.cli.main:main"
+pydhcpd-sim = "pydhcpd.tools.simulator:main"
+pydhcpd-bench = "pydhcpd.tools.benchmark:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pydhcpd = ["web/*.html", "web/*.png", "protocol/oui_db.txt.gz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

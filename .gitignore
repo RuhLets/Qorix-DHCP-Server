@@ -1,0 +1,43 @@
+# Yerel yapılandırma, veritabanı, log ve hassas dosyalar
+.local/
+data/
+backups/
+tls/
+config/dev-*.yaml
+config/dev-*.yaml.bak
+config/config.yaml
+config/*.local.yaml
+*.bak
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+*.pem
+*.key
+*.crt
+*.cer
+*.pfx
+*.p12
+*.xml
+*.csv
+.env
+
+# Python / Sanal ortam / Paket çıktıları
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+*.tar.gz
+*.whl
+
+# İşletim sistemi / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

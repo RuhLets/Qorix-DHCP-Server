@@ -1,0 +1,51 @@
+server:
+  name: pydhcpd-demo
+  interfaces: [lo]
+  transport: udp
+  udp:
+    listen: 127.0.0.1
+    port: 6767
+    interface_address: 127.0.0.1
+  database: /tmp/pydhcpd-demo/leases.db
+  audit_dir: /tmp/pydhcpd-demo/audit
+  authoritative: true
+
+api:
+  enabled: true
+  listen: 0.0.0.0
+  port: 8067
+  token: "demo-codespaces-token-change-in-prod"
+
+server_options:
+  dns_servers: [1.1.1.1, 8.8.8.8]
+  domain_name: demo.local
+
+scopes:
+  - name: DEMO-LAN
+    description: Codespaces Demo VLAN
+    subnet: 10.50.0.0/24
+    ranges:
+      - 10.50.0.50-10.50.0.200
+    exclusions:
+      - 10.50.0.100-10.50.0.105
+    lease_time: 8d
+    options:
+      router: 10.50.0.1
+    reservations:
+      - mac: "02:00:50:00:00:10"
+        ip: 10.50.0.10
+        hostname: demo-printer-01
+        description: Demo Yazici
+    policies:
+      - name: PXEClient (UEFI x64)
+        order: 1
+        conditions:
+          - field: vendor_class
+            operator: equals
+            values: ["PXEClient:Arch:00007*", "PXEClient:Arch:00009*"]
+        ranges:
+          - 10.50.0.50-10.50.0.60
+        lease_time: 2h
+        options:
+          tftp_server_name: "10.50.0.25"
+          bootfile_name: "bootx64.efi"

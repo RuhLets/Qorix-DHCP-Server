@@ -1,0 +1,28 @@
+PyDHCPd — Yerinde Güncelleme Talimatı
+=====================================
+
+Bu güncelleme mevcut ayarlarınıza (/etc/pydhcpd/config.yaml), TLS
+sertifikalarınıza ve veritabanınıza (/var/lib/pydhcpd/leases.db)
+DOKUNMAZ; yalnızca uygulama dosyalarını yeniler ve servisi yeniden
+başlatır.
+
+Kurulum Adımları (Ubuntu Sunucuda)
+----------------------------------
+1. pydhcpd-guncelleme.tar.gz dosyasını sunucuya kopyalayın (ör. /tmp).
+2. Aşağıdaki komutları çalıştırın:
+
+   tar -xzf pydhcpd-guncelleme.tar.gz
+   cd pydhcpd-guncelleme
+   sudo bash update-ubuntu.sh
+
+3. Servisin aktif olduğunu doğrulayın:
+
+   sudo systemctl status pydhcpd
+
+4. Geçici klasörü temizleyebilirsiniz:
+
+   cd ~
+   rm -rf pydhcpd-guncelleme pydhcpd-guncelleme.tar.gz
+
+5. Tarayıcıda Ctrl+F5 ile sayfayı yenileyin.
+   (HA çifti kullanıyorsanız aynı işlemi ikincil sunucuda da uygulayın.)

@@ -1,0 +1,133 @@
+# =============================================================================
+#  PyDHCPd örnek konfigürasyon  ->  /etc/pydhcpd/pydhcpd.yaml
+#  Doğrulama:  pydhcpd --check -c /etc/pydhcpd/pydhcpd.yaml
+#  NOT: MAC adreslerini her zaman tırnak içinde yazın ("aa:bb:cc:dd:ee:ff").
+#  Süreler: 3600 | 30m | 12h | 8d | 1d12h | infinite
+# =============================================================================
+
+server:
+  name: dhcp1                       # failover'da sunucuyu tanımlar
+  interfaces: [eth0]                # dinlenecek arayüzler
+  # server_id: 192.168.1.10         # boşsa arayüz IP'si kullanılır
+  database: /var/lib/pydhcpd/leases.db
+  authoritative: true               # yanlış ağdan gelen isteklere NAK
+  offer_timeout: 60                 # OFFER'ın rezerve tutulma süresi
+  decline_time: 1h                  # DECLINE / çakışan adresin karantina süresi
+  expired_retention: 4h             # süresi dolan kayıtların tutulma süresi (Windows: 4 saat)
+  ping_check:                       # Windows: Conflict detection attempts
+    enabled: false
+    attempts: 1
+    timeout_ms: 500
+
+logging:
+  level: INFO
+  audit_enabled: true
+  audit_dir: /var/log/pydhcpd        # DhcpSrvLog-Mon.log ... (Windows formatına benzer)
+
+api:
+  enabled: true
+  listen: 127.0.0.1
+  port: 8067
+  token: "BURAYI-EN-AZ-16-KARAKTERLIK-GIZLI-ANAHTAR-YAPIN"
+
+# Windows: Filters > Allow / Deny  (deny her zaman önceliklidir, * joker desteklenir)
+filters:
+  allow:
+    enabled: false
+    macs: []
+  deny:
+    enabled: false
+    macs:
+      - "de:ad:be:ef:00:01"
+      - "00:11:22:*"
+
+# Windows: Set Predefined Options  (özel option tanımları)
+option_definitions:
+  - { code: 224, name: my_custom_option, type: str }
+
+# Server Options (tüm scope'lar için varsayılan)
+server_options:
+  dns_servers: [192.168.1.10, 192.168.1.11]
+  domain_name: corp.local
+  ntp_servers: [192.168.1.10]
+
+# Server-level policy (yalnızca option atar)
+server_policies:
+  - name: voip-phones
+    conditions:
+      - { field: vendor_class, operator: equals, values: ["Polycom*", "Yealink*"] }
+    options:
+      tftp_server_name: "tftp.corp.local"
+
+scopes:
+  - name: LAN
+    description: Merkez ofis
+    subnet: 192.168.1.0/24
+    ranges:
+      - 192.168.1.50-192.168.1.250
+    exclusions:
+      - 192.168.1.100-192.168.1.110
+    lease_time: 8d
+    offer_delay_ms: 0               # split-scope senaryosunda yedek sunucuda gecikme
+    options:
+      router: 192.168.1.1
+      # classless_static_routes: ["10.0.0.0/8 via 192.168.1.254"]
+      # domain_search: [corp.local, branch.corp.local]
+    # PXE boot
+    # next_server: 192.168.1.20
+    # boot_file: pxelinux.0
+    reservations:
+      - mac: "aa:bb:cc:dd:ee:01"
+        ip: 192.168.1.60
+        hostname: printer-1
+        description: Kat 2 yazıcı
+        options:
+          router: 192.168.1.254
+    policies:
+      - name: printers
+        order: 1
+        match: any                    # all = VE, any = VEYA
+        conditions:
+          - { field: mac, operator: equals, values: ["aa:bb:cc:*"] }
+          - { field: vendor_class, operator: equals, values: ["HP*"] }
+        ranges:
+          - 192.168.1.200-192.168.1.220
+        lease_time: 30d
+        options:
+          dns_servers: [192.168.1.10]
+
+  - name: LAN-EK
+    description: Aynı fiziksel ağda ikinci subnet (superscope örneği)
+    subnet: 192.168.2.0/24
+    ranges: [192.168.2.10-192.168.2.250]
+    options:
+      router: 192.168.2.1
+
+  - name: SUBE-ANKARA
+    description: Relay (ip helper) arkasındaki şube
+    subnet: 10.20.0.0/22
+    ranges: [10.20.0.20-10.20.3.240]
+    lease_time: 1d
+    options:
+      router: 10.20.0.1
+
+superscopes:
+  - name: MERKEZ
+    scopes: [LAN, LAN-EK]
+
+# Windows Server 2012+ DHCP Failover eşdeğeri
+failover:
+  enabled: false
+  name: dhcp-ha                     # iki tarafta aynı olmalı (relationship adı)
+  mode: load_balance                # load_balance | hot_standby
+  role: primary                     # bu sunucu primary, diğeri secondary
+  peer: 192.168.1.11                # partner sunucu
+  port: 647
+  listen: 0.0.0.0
+  shared_secret: "EN-AZ-8-KARAKTER-ORTAK-SIFRE"
+  load_balance_percent: 50          # primary'nin payı (load_balance)
+  reserve_percent: 5                # standby'a ayrılan adres yüzdesi (hot_standby)
+  mclt: 1h                          # Maximum Client Lead Time
+  auto_partner_down: 1h             # State switchover interval (boş = manuel)
+  heartbeat_interval: 5
+  scopes: []                        # boş = tüm scope'lar
