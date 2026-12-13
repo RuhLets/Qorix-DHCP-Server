@@ -11,7 +11,7 @@ Windows Server DHCP'nin gelişmiş özellik setini (politikalar, çift SCCM/PXE,
 
 ---
 
-## GitHub Codespaces ile Tek Tıkla Canlı Dene
+## GitHub Codespaces ile Canlı Demo
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/pydhcpd-server)
 
