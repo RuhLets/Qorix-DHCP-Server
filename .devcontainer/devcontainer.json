@@ -7,7 +7,7 @@
   "portsAttributes": {
     "8067": {
       "label": "Qorix DHCP Web UI (admin / admin123)",
-      "onAutoForward": "openBrowser"
+      "onAutoForward": "openPreview"
     },
     "8090": {
       "label": "Qorix Virtual Lab",

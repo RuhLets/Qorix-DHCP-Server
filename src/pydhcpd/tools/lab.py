@@ -32,7 +32,7 @@ PRIMARY_API = "http://127.0.0.1:8067"
 
 
 def _read_primary_token() -> str:
-    for p in (Path("config/dev-ha-primary.yaml"), Path("config/dev-windows.yaml")):
+    for p in (Path("config/dev-ha-primary.yaml"), Path("config/dev-windows.yaml"), Path("config/demo.yaml")):
         if p.exists():
             try:
                 data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}

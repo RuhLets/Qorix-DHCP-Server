@@ -17,6 +17,8 @@ Windows Server DHCP'nin gelişmiş özellik setini (politikalar, çift SCCM/PXE,
 
 Codespace açıldığında örnek bir demo DHCP sunucusu (**Port 8067**) ve Sanal Ağ Laboratuvarı (**Port 8090**) otomatik başlar:
 
+> **Web Paneline Erişim:** Codespace açıldığında sol alttaki **Ports (Bağlantı Noktaları)** sekmesinden **8067** portunun yanındaki tarayıcı/dünya simgesine tıklayın (veya otomatik açılan önizleme sekmesini kullanın).
+
 | Rol | Kullanıcı Adı | Parola | Yetki |
 |---|---|---|---|
 | **Yönetici** | `admin` | `admin123` | Tüm sunucu, havuz, politika, HA, DDNS, TLS ve kullanıcı ayarları |
