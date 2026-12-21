@@ -761,10 +761,12 @@ async function refreshAll() {
     }
     try {
       renderStatusBar();
+      const maxLeaseUpd = STATE.leases.reduce((mx, l) => Math.max(mx, l.updated || 0), 0);
+      const resSig = STATE.reservations.map(r => `${r.scope}|${r.ip}|${r.mac}|${r.hostname||''}|${r.description||''}|${Object.keys(r.options||{}).length}`).join(';');
       const sig = JSON.stringify([
         ACTIVE_NODE, STATE.status.scopes, STATE.status.alerts, STATE.status.failover?.state,
-        STATE.status.history_count, STATE.leases.length, STATE.leases[0]?.updated, STATE.leases[STATE.leases.length - 1]?.updated,
-        STATE.reservations.length, STATE.packets[0]?.ts, STATE.packets.length, STATE.audit[0]?.id,
+        STATE.status.history_count, STATE.leases.length, maxLeaseUpd,
+        resSig, STATE.packets[0]?.ts, STATE.packets.length, STATE.audit[0]?.id,
         STATE.backups.length, STATE.users.length, STATE.status.default_password_active,
       ]);
       if (sig !== window._lastRenderSig) {

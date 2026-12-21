@@ -1821,3 +1821,85 @@ class WindowsParityTests(unittest.IsolatedAsyncioTestCase):
                 srv.store.close()
                 srv.v6.store.close()
                 srv.audit.close()
+
+    async def test_reservation_pulls_live_hostname_from_dhcp(self):
+        from pydhcpd.protocol.packet import OPT_HOSTNAME, OPT_REQUESTED_IP, OPT_SERVER_ID
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            cfg = parse_config({
+                "server": {"name": "host-sync", "interfaces": ["eth0"], "database": str(tdp / "db.sqlite"),
+                           "audit_dir": str(tdp / "audit"), "ping_check": {"enabled": False}},
+                "api": {"token": "sync-tok-1234567890"},
+                "scopes": [{
+                    "name": "LAN",
+                    "subnet": "172.16.0.0/16",
+                    "ranges": ["172.16.0.50-172.16.0.200"],
+                    "reservations": [
+                        {"mac": "aa:bb:cc:11:22:33", "ip": "172.16.0.25", "hostname": "ilk-ad"},
+                    ],
+                }],
+            })
+            cfg.path = str(tdp / "config.yaml")
+
+            class _Tr:
+                def __init__(self):
+                    self.iface = Interface(name="eth0", address=ipaddress.IPv4Address("172.16.0.1"))
+                    self.sent = []
+
+                def send(self, iface, data, dest, source=None):
+                    self.sent.append(data)
+
+            tr = _Tr()
+            srv = DHCPServer(cfg, transport=tr)
+            srv.interfaces = {"eth0": tr.iface}
+            hdr = {"Authorization": f"Bearer {cfg.api.token}"}
+            try:
+                mac_b = bytes.fromhex("aabbcc112233")
+                # 1) Cihaz gerçek adıyla ("GERCEK-PC-01") DISCOVER + REQUEST yaparsa rezervasyon adı da güncellenmeli
+                await srv._handle(DHCPPacket(
+                    op=BOOTREQUEST, xid=1, chaddr=mac_b,
+                    options={OPT_MSG_TYPE: bytes([DHCPDISCOVER]), OPT_HOSTNAME: b"GERCEK-PC-01"},
+                ).build(), ("0.0.0.0", 68), tr.iface)
+                await srv._handle(DHCPPacket(
+                    op=BOOTREQUEST, xid=2, chaddr=mac_b,
+                    options={OPT_MSG_TYPE: bytes([DHCPREQUEST]),
+                             OPT_REQUESTED_IP: ipaddress.IPv4Address("172.16.0.25").packed,
+                             OPT_SERVER_ID: ipaddress.IPv4Address("172.16.0.1").packed,
+                             OPT_HOSTNAME: b"GERCEK-PC-01"},
+                ).build(), ("0.0.0.0", 68), tr.iface)
+
+                res_obj = srv.scopes.get("LAN").reservation_for("aa:bb:cc:11:22:33")
+                assert res_obj is not None and res_obj.hostname == "GERCEK-PC-01"
+
+                async with TestClient(TestServer(create_app(srv))) as cli:
+                    r_all = await cli.get("/api/v1/reservations", headers=hdr)
+                    assert r_all.status == 200
+                    items = await r_all.json()
+                    assert items[0]["hostname"] == "GERCEK-PC-01"
+
+                    # 2) Yönetici adını düzenlerse hem rezervasyon hem kira anında güncellenmeli
+                    r_up = await cli.put("/api/v1/scopes/LAN/reservations/aa:bb:cc:11:22:33", headers=hdr, json={
+                        "mac": "aa:bb:cc:11:22:33", "ip": "172.16.0.25", "hostname": "MUHASEBE-01", "description": "Test",
+                    })
+                    assert r_up.status == 200
+                    items2 = await (await cli.get("/api/v1/reservations", headers=hdr)).json()
+                    assert items2[0]["hostname"] == "MUHASEBE-01"
+
+                    # 3) Option 12 göndermeden yeni sabit IP alan cihaz da rezervasyon adını kiradan göstermeli
+                    r_add = await cli.post("/api/v1/scopes/LAN/reservations", headers=hdr, json={
+                        "mac": "aa:bb:cc:11:22:44", "ip": "172.16.0.26", "hostname": "YAZICI-KAT3",
+                    })
+                    assert r_add.status == 201
+                    await srv._handle(DHCPPacket(
+                        op=BOOTREQUEST, xid=3, chaddr=bytes.fromhex("aabbcc112244"),
+                        options={OPT_MSG_TYPE: bytes([DHCPREQUEST]),
+                                 OPT_REQUESTED_IP: ipaddress.IPv4Address("172.16.0.26").packed,
+                                 OPT_SERVER_ID: ipaddress.IPv4Address("172.16.0.1").packed},
+                    ).build(), ("0.0.0.0", 68), tr.iface)
+                    leases = await (await cli.get("/api/v1/leases", headers=hdr)).json()
+                    prn = [l for l in leases if l["ip"] == "172.16.0.26"][0]
+                    assert prn["hostname"] == "YAZICI-KAT3"
+            finally:
+                srv.store.close()
+                srv.v6.store.close()
+                srv.audit.close()

@@ -244,10 +244,12 @@ class DHCPServer:
             await self._on_bootp(pkt, iface, addr)
             return
         self.stats[f"rx_{MSG_TYPE_NAMES.get(mt, str(mt)).lower()}"] += 1
+        req_ip_or_ci = pkt.requested_ip or (pkt.ciaddr if pkt.ciaddr != ZERO_IP else None)
+        req_scope = self.scopes.find_by_ip(req_ip_or_ci, active_only=True) if req_ip_or_ci else None
         self._record_packet(
             "RX", MSG_TYPE_NAMES.get(mt, str(mt)), pkt.mac,
-            str(pkt.requested_ip or (pkt.ciaddr if pkt.ciaddr != ZERO_IP else "")),
-            pkt.hostname or "", str(pkt.giaddr) if pkt.giaddr != ZERO_IP else "",
+            str(req_ip_or_ci or ""),
+            self._effective_hostname(pkt, req_scope, req_ip_or_ci), str(pkt.giaddr) if pkt.giaddr != ZERO_IP else "",
             iface.name,
             pkt.relay_circuit_id or "", pkt.relay_remote_id or "",
         )
@@ -335,16 +337,37 @@ class DHCPServer:
             except Exception:  # noqa: BLE001
                 log.debug("Kira geçmişi yazılamadı", exc_info=True)
 
+    @staticmethod
+    def _pkt_hostname(pkt: DHCPPacket) -> str | None:
+        if pkt.hostname:
+            return pkt.hostname
+        if OPT_CLIENT_FQDN in pkt.options:
+            parsed81 = parse_option81(pkt.options[OPT_CLIENT_FQDN])
+            if parsed81 and parsed81.name:
+                return parsed81.name.split(".")[0] or parsed81.name
+        return None
+
+    def _effective_hostname(self, pkt: DHCPPacket, scope: Scope | None = None, ip: IPv4Address | None = None) -> str:
+        h = self._pkt_hostname(pkt)
+        if h:
+            return h
+        if ip is not None and ip != ZERO_IP:
+            l = self.store.get(str(ip))
+            if l and l.hostname:
+                return l.hostname
+        if scope is not None:
+            r = scope.reservation_for(pkt.mac)
+            if r and r.hostname:
+                return r.hostname
+        return ""
+
     def _commit(self, scope: Scope, ip: IPv4Address, pkt: DHCPPacket, key: str, state: str,
                 duration: int) -> Lease | None:
         now = time.time()
         old = self.store.get(str(ip))
-        opt81_name = None
-        if not pkt.hostname and OPT_CLIENT_FQDN in pkt.options:
-            parsed81 = parse_option81(pkt.options[OPT_CLIENT_FQDN])
-            if parsed81 and parsed81.name:
-                opt81_name = parsed81.name.split(".")[0]
-        hostname = pkt.hostname or opt81_name or (old.hostname if old and old.client_key == key else None)
+        pkt_host = self._pkt_hostname(pkt)
+        res = scope.reservation_for(pkt.mac)
+        hostname = pkt_host or (old.hostname if old and old.client_key == key else None) or (res.hostname if res else None)
         circuit_id = pkt.relay_circuit_id or (old.circuit_id if old and old.client_key == key else None)
         remote_id = pkt.relay_remote_id or (old.remote_id if old and old.client_key == key else None)
         fp = fingerprint_packet(pkt)
@@ -357,6 +380,10 @@ class DHCPServer:
                       circuit_id=circuit_id, remote_id=remote_id, device_type=device_type)
         self.store.save(lease)
         self.failover.publish(lease)
+        if state == LeaseState.ACTIVE and res is not None and pkt_host and pkt_host != (res.hostname or ""):
+            res.hostname = pkt_host
+            self.persist_config()
+            log.info("Rezervasyon istemci adı güncellendi: %s -> %s (%s)", res.mac, pkt_host, scope.name)
         return old
 
     def _build_reply(self, req: DHCPPacket, mtype: int, iface: Interface, scope: Scope | None,
@@ -423,10 +450,12 @@ class DHCPServer:
             log.error("Gönderim hatası %s:%d: %s", dest, port, e)
             return
         self.stats[f"tx_{reply.msg_type_name.lower()}"] += 1
+        tx_ip = reply.yiaddr if reply.yiaddr != ZERO_IP else (req.ciaddr if req.ciaddr != ZERO_IP else None)
+        tx_scope = self.scopes.find_by_ip(tx_ip, active_only=True) if tx_ip else None
         self._record_packet(
             "TX", MSG_TYPE_NAMES.get(reply.msg_type or 0, "BOOTP"), req.mac,
-            str(reply.yiaddr) if reply.yiaddr != ZERO_IP else str(req.ciaddr if req.ciaddr != ZERO_IP else ""),
-            req.hostname or "", str(req.giaddr) if req.giaddr != ZERO_IP else "",
+            str(tx_ip or ""),
+            self._effective_hostname(req, tx_scope, tx_ip), str(req.giaddr) if req.giaddr != ZERO_IP else "",
             iface.name,
             req.relay_circuit_id or "", req.relay_remote_id or "",
         )
@@ -600,8 +629,9 @@ class DHCPServer:
 
         renewed = (old is not None and old.client_key == key and old.state == LeaseState.ACTIVE
                    and old.expires > now)
-        self.audit.log(11 if renewed else 10, str(ip), pkt.hostname or "", pkt.mac, scope.name)
         cur_lease = self.store.get(str(ip))
+        resolved_host = (cur_lease.hostname if cur_lease else None) or self._pkt_hostname(pkt) or ""
+        self.audit.log(11 if renewed else 10, str(ip), resolved_host, pkt.mac, scope.name)
         if cur_lease is not None:
             self._log_history("RENEW" if renewed else "ASSIGN", cur_lease)
         reply = self._build_reply(pkt, DHCPACK, iface, scope, ip, lease_time, policy, info)
@@ -687,6 +717,17 @@ class DHCPServer:
         if pkt.ciaddr == ZERO_IP:
             return
         scope = self.scopes.find_by_ip(pkt.ciaddr, active_only=True)
+        pkt_host = self._pkt_hostname(pkt)
+        if scope and pkt_host:
+            lease = self.store.get(str(pkt.ciaddr))
+            if lease and (lease.mac or "").lower() == pkt.mac.lower() and lease.hostname != pkt_host:
+                lease.hostname = pkt_host
+                self.store.save(lease)
+                self.failover.publish(lease)
+            res = scope.reservation_for(pkt.mac)
+            if res is not None and res.hostname != pkt_host:
+                res.hostname = pkt_host
+                self.persist_config()
         info = ClientInfo.from_packet(pkt)
         policy = scope.select_policy(info) if scope else None
         reply = self._build_reply(pkt, DHCPACK, iface, scope, None, None, policy, info)
@@ -797,19 +838,38 @@ class DHCPServer:
         log.info("Scope %s -> %s", name, "aktif" if active else "pasif")
         return sc
 
+    def _find_lease_for_reservation(self, scope_name: str, mac: str, ip_str: str) -> Lease | None:
+        l = self.store.get(ip_str)
+        if l is not None and (l.mac or "").lower() == mac.lower():
+            return l
+        for cand in self.store.find_by_client(scope_name, f"mac:{mac}"):
+            if cand.state != LeaseState.DECLINED:
+                return cand
+        return None
+
     def add_reservation(self, scope_name: str, mac: str, ip: str, hostname: str | None = None,
                         description: str = "", raw_options: dict | None = None) -> Reservation:
         sc = self.scopes.get(scope_name)
         if sc is None:
             raise KeyError(f"Scope bulunamadı: {scope_name}")
+        norm_mac = normalize_mac(mac)
+        ip_obj = IPv4Address(ip)
+        clean_host = (hostname or "").strip() or None
+        existing_lease = self._find_lease_for_reservation(sc.name, norm_mac, str(ip_obj))
+        if clean_host is None and existing_lease and existing_lease.hostname and existing_lease.hostname != BAD_ADDRESS_KEY:
+            clean_host = existing_lease.hostname
         res = Reservation(
-            mac=normalize_mac(mac),
-            ip=IPv4Address(ip),
-            hostname=hostname or None,
+            mac=norm_mac,
+            ip=ip_obj,
+            hostname=clean_host,
             description=description,
             options=parse_options(raw_options, f"reservation {mac}") if raw_options else {},
         )
         sc.add_reservation(res)
+        if clean_host and existing_lease and not existing_lease.hostname:
+            existing_lease.hostname = clean_host
+            self.store.save(existing_lease)
+            self.failover.publish(existing_lease)
         self.persist_config()
         log.info("Rezervasyon eklendi: %s -> %s (%s)", res.mac, res.ip, scope_name)
         return res
@@ -823,10 +883,16 @@ class DHCPServer:
         cur = sc.reservation_for(old_key)
         if cur is None:
             raise KeyError(f"Rezervasyon bulunamadı: {old_mac}")
+        norm_new = normalize_mac(new_mac)
+        ip_obj = IPv4Address(ip)
+        clean_host = (hostname or "").strip() or None
+        existing_lease = self._find_lease_for_reservation(sc.name, norm_new, str(ip_obj))
+        if clean_host is None and existing_lease and existing_lease.hostname and existing_lease.hostname != BAD_ADDRESS_KEY:
+            clean_host = existing_lease.hostname
         updated = Reservation(
-            mac=normalize_mac(new_mac),
-            ip=IPv4Address(ip),
-            hostname=hostname or None,
+            mac=norm_new,
+            ip=ip_obj,
+            hostname=clean_host,
             description=description,
             options=dict(cur.options),
         )
@@ -837,6 +903,10 @@ class DHCPServer:
         except Exception:
             sc.add_reservation(cur)
             raise
+        if existing_lease and clean_host and existing_lease.hostname != clean_host:
+            existing_lease.hostname = clean_host
+            self.store.save(existing_lease)
+            self.failover.publish(existing_lease)
         self.persist_config()
         log.info("Rezervasyon güncellendi: %s -> %s (%s)", updated.mac, updated.ip, scope_name)
         return updated

@@ -259,9 +259,20 @@ def create_app(server: "DHCPServer") -> web.Application:
             return _err(str(e), 404)
         return web.json_response(res)
 
+    def _lease_view(l) -> dict:
+        d = l.to_dict()
+        d["vendor"] = lookup_vendor(l.mac)
+        if not d.get("hostname"):
+            sc = server.scopes.get(l.scope)
+            if sc is not None:
+                res = sc.reservation_for(l.mac)
+                if res and res.hostname:
+                    d["hostname"] = res.hostname
+        return d
+
     async def scope_leases(req: web.Request) -> web.Response:
         sc = _scope_or_404(req.match_info["name"])
-        return web.json_response([{**l.to_dict(), "vendor": lookup_vendor(l.mac)}
+        return web.json_response([_lease_view(l)
                                   for l in server.store.all(scope=sc.name, state=req.query.get("state"))])
 
     async def scope_ipmap(req: web.Request) -> web.Response:
@@ -282,9 +293,15 @@ def create_app(server: "DHCPServer") -> web.Application:
         out = []
         for sc in server.scopes.scopes.values():
             for r in sc.cfg.reservations:
+                lease = server._find_lease_for_reservation(sc.name, r.mac, str(r.ip))
+                live_host = (
+                    lease.hostname
+                    if (lease and lease.hostname and lease.hostname != "BAD_ADDRESS")
+                    else None
+                )
                 out.append({
                     "scope": sc.name, "mac": r.mac, "vendor": lookup_vendor(r.mac),
-                    "ip": str(r.ip), "hostname": r.hostname, "description": r.description,
+                    "ip": str(r.ip), "hostname": live_host or r.hostname, "description": r.description,
                     "options": {option_name(c): decode_option(c, v) for c, v in r.options.items()},
                 })
         return web.json_response(out)
@@ -353,7 +370,7 @@ def create_app(server: "DHCPServer") -> web.Application:
 
     # ---------------------------------------------------------------- Kiralar
     async def leases(req: web.Request) -> web.Response:
-        return web.json_response([{**l.to_dict(), "vendor": lookup_vendor(l.mac)}
+        return web.json_response([_lease_view(l)
                                   for l in server.store.all(state=req.query.get("state"))])
 
     async def lease_get(req: web.Request) -> web.Response:
