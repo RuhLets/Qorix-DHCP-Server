@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pydhcpd-server"
+name = "qorix-dhcp-server"
 version = "1.0.1"
 description = "Qorix DHCPv4/DHCPv6 Sunucusu (HA Failover, DDNS, PXE/SCCM, Web Yönetim Paneli)"
 readme = "README.md"

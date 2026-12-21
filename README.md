@@ -1,9 +1,9 @@
-# Qorix DHCP (`pydhcpd-server`)
+# Qorix DHCP Server
 
 ![Version](https://img.shields.io/badge/version-1.0.1-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![Platform](https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04-E95420)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/pydhcpd-server)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/Qorix-DHCP-Server)
 
 Ubuntu Linux üzerinde çalışan; ağdaki tüm istemcilere (**Windows, Linux, macOS, VoIP telefonlar, PXE/SCCM ve ağ cihazları**) hizmet veren yüksek erişilebilirlikli (HA) **DHCPv4 & DHCPv6 sunucusu** ve yerleşik **Web Yönetim Konsolu**.
 
@@ -13,7 +13,7 @@ Windows Server DHCP'nin gelişmiş özellik setini (politikalar, çift SCCM/PXE,
 
 ## GitHub Codespaces ile Canlı Demo
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/pydhcpd-server)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/Qorix-DHCP-Server)
 
 Codespace açıldığında örnek bir demo DHCP sunucusu (**Port 8067**) ve Sanal Ağ Laboratuvarı (**Port 8090**) otomatik başlar:
 
@@ -79,8 +79,8 @@ Codespace açıldığında örnek bir demo DHCP sunucusu (**Port 8067**) ve Sana
 ## Kurulum
 
 ```bash
-git clone https://github.com/RuhLets/pydhcpd-server.git
-cd pydhcpd-server
+git clone https://github.com/RuhLets/Qorix-DHCP-Server.git
+cd Qorix-DHCP-Server
 sudo bash deploy/install-ubuntu.sh
 ```
 
