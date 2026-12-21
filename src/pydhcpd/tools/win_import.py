@@ -3,10 +3,10 @@
 PowerShell komutu:
     Export-DhcpServer -ComputerName dhcp1 -File C:\\dhcp.xml -Force
 
-Bu modül XML dosyasını ayrıştırıp PyDHCPd yapılandırma formatına (scopes, exclusions,
+Bu modül XML dosyasını ayrıştırıp Qorix yapılandırma formatına (scopes, exclusions,
 reservations, server_options, server_policies, scope policies, vendor/user classes,
 filters) dönüştürür. Çift SCCM/PXE (BIOS + UEFI) politikaları ve sınıf bazlı
-seçenekler otomatik olarak PyDHCPd politikalarına çevrilir.
+seçenekler otomatik olarak Qorix politikalarına çevrilir.
 """
 from __future__ import annotations
 
@@ -225,7 +225,7 @@ def _extract_conditions_from_block(el: ET.Element, field: str,
 
 def _parse_policies(container: ET.Element | None,
                     classes: dict[str, tuple[str, str]]) -> list[dict[str, Any]]:
-    """<Policies><Policy> öğelerini PyDHCPd politika listesine çevirir (SCCM/PXE BIOS+UEFI dahil)."""
+    """<Policies><Policy> öğelerini Qorix politika listesine çevirir (SCCM/PXE BIOS+UEFI dahil)."""
     out: list[dict[str, Any]] = []
     if container is None:
         return out
@@ -508,7 +508,7 @@ def _append_policies(parent: ET.Element, policies: list[Any], scope_id: str | No
 
 
 def export_windows_dhcp_xml(cfg: Any, leases: list[Any] | None = None) -> str:
-    """PyDHCPd yapılandırmasını Microsoft Windows Server 'Import-DhcpServer' uyumlu XML'e dönüştürür."""
+    """Qorix yapılandırmasını Microsoft Windows Server 'Import-DhcpServer' uyumlu XML'e dönüştürür."""
     from datetime import datetime, timezone
 
     root = ET.Element("DHCPServer", xmlns="http://schemas.microsoft.com/windows/2010/08/DHCPServer")

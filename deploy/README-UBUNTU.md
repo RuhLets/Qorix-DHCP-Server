@@ -1,4 +1,4 @@
-# pydhcpd-server — Ubuntu Server Kurulum Kılavuzu
+# Qorix DHCP — Ubuntu Server Kurulum Kılavuzu
 
 ## Kurulum
 Paketi sunucuya kopyaladıktan sonra:

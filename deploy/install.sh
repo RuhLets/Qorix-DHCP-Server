@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PyDHCPd Ubuntu kurulum betiği (22.04 / 24.04)
+# Qorix DHCP Ubuntu kurulum betiği (22.04 / 24.04)
 #   sudo ./deploy/install.sh
 set -euo pipefail
 

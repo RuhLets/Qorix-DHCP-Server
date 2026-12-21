@@ -12,7 +12,7 @@ if ! pgrep -f "pydhcpd.tools.lab" >/dev/null 2>&1; then
 fi
 
 echo "============================================================"
-echo " pydhcpd-server Codespaces Demo Hazir!"
+echo " Qorix DHCP Codespaces Demo Hazir!"
 echo " Web UI      : Port 8067  (admin / admin123)"
 echo "               Operator   : operator / Operator123!"
 echo "               Viewer     : izleyici / Izleyici123!"

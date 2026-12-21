@@ -1619,7 +1619,7 @@ class WindowsParityTests(unittest.IsolatedAsyncioTestCase):
                 subprocess.run([
                     openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes",
                     "-keyout", str(k), "-out", str(c), "-days", "365",
-                    "-subj", f"/CN={cn}/O=PyDHCPdTest",
+                    "-subj", f"/CN={cn}/O=QorixTest",
                 ], check=True, capture_output=True)
 
             srv, _ = _make_server(tdp)

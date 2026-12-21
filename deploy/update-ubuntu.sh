@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PyDHCPd — Mevcut Kurulumu Yerinde Güncelleme Betiği (Ayarlara ve Veritabanına Dokunmaz)
+# Qorix DHCP — Mevcut Kurulumu Yerinde Güncelleme Betiği (Ayarlara ve Veritabanına Dokunmaz)
 # Kullanım:
 #   tar -xzf pydhcpd-guncelleme.tar.gz
 #   cd pydhcpd-guncelleme
@@ -37,7 +37,7 @@ for sp in "$INSTALL_DIR"/.venv/lib/python*/site-packages/pydhcpd; do
   fi
 done
 
-echo "==> [2/3] PyDHCPd servisi yeniden başlatılıyor..."
+echo "==> [2/3] Qorix DHCP servisi yeniden başlatılıyor..."
 systemctl restart pydhcpd.service
 sleep 1
 

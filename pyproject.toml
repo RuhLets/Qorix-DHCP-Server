@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pydhcpd-server"
 version = "1.0.1"
-description = "Python DHCPv4/DHCPv6 sunucusu (HA Failover, DDNS, PXE/SCCM, Web Yönetim Paneli)"
+description = "Qorix DHCPv4/DHCPv6 Sunucusu (HA Failover, DDNS, PXE/SCCM, Web Yönetim Paneli)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

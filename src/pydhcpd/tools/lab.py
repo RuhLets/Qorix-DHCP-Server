@@ -1,4 +1,4 @@
-"""PyDHCPd Sanal Makine / İstemci Test Laboratuvarı (http://127.0.0.1:8090/).
+"""Qorix DHCP — Sanal Makine / İstemci Test Laboratuvarı (http://127.0.0.1:8090/).
 
 Özellikler:
 - Gerçek VLAN / DHCP Relay (giaddr) simülasyonu (her VLAN kendi havuzundan IP çeker)
@@ -45,7 +45,7 @@ def _read_primary_token() -> str:
 
 
 async def _fetch_live_vlans() -> list[dict]:
-    """PyDHCPd birincil sunucusundaki aktif IPv4 havuzlarını otomatik VLAN olarak çeker."""
+    """Qorix birincil sunucusundaki aktif IPv4 havuzlarını otomatik VLAN olarak çeker."""
     tok = _read_primary_token()
     try:
         async with ClientSession(timeout=ClientTimeout(total=2.0)) as sess:
@@ -309,7 +309,7 @@ LAB_HTML = """<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PyDHCPd — VLAN & Sanal Makine Test Laboratuvarı</title>
+<title>Qorix — VLAN & Sanal Makine Test Laboratuvarı</title>
 <style>
   :root { --bg:#090f1d; --card:#10182b; --card2:#152038; --b:#1f2e4d; --t:#f1f5f9; --m:#94a3b8; --acc:#3b82f6; --ok:#10b981; --warn:#f59e0b; --err:#ef4444; }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -363,7 +363,7 @@ LAB_HTML = """<!DOCTYPE html>
 <body>
   <div class="top">
     <div>
-      <h1>VLAN & Sanal Makine DHCP Test Laboratuvarı</h1>
+      <h1>Qorix — VLAN & Sanal Makine DHCP Test Laboratuvarı</h1>
       <div class="sub">Her VLAN kendi DHCP Relay (giaddr) adresiyle ilgili havuzdan IP çeker • Cihazlar otomatik istek atar</div>
     </div>
     <div class="bar">

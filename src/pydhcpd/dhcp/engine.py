@@ -112,7 +112,7 @@ class DHCPServer:
         self._bg.append(asyncio.create_task(self._rogue_monitor_loop()))
         self.running = True
         self.audit.log(0)
-        log.info("PyDHCPd %s başladı: transport=%s, %d scope, failover=%s",
+        log.info("Qorix DHCP %s başladı: transport=%s, %d scope, failover=%s",
                  __version__, self.cfg.server.transport, len(self.scopes.scopes),
                  self.failover.state.value)
 

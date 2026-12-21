@@ -2,7 +2,7 @@
 
 Dosyalar: DhcpSrvLog-Mon.log ... DhcpSrvLog-Sun.log (haftalık döngü; Windows gibi
 dosya bir önceki haftadan kalmışsa üzerine yazılır). Olay kodları 0-36 arası
-Windows ile aynıdır; 40+ PyDHCPd'ye özeldir.
+Windows ile aynıdır; 40+ Qorix'e özeldir.
 """
 from __future__ import annotations
 

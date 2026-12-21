@@ -146,7 +146,7 @@ class RuntimeCrudAndWebUITests(unittest.TestCase):
                         async with sess.get(f"{base}/") as r:
                             self.assertEqual(r.status, 200)
                             html = await r.text()
-                            self.assertIn("PyDHCPd", html)
+                            self.assertIn("Qorix", html)
 
                         # 2) Yeni scope ekle (canlı)
                         async with sess.post(f"{base}/api/v1/scopes", headers=hdr, json={

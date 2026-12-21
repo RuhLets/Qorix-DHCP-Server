@@ -1,5 +1,5 @@
-PyDHCPd — Yerinde Güncelleme Talimatı
-=====================================
+Qorix DHCP — Yerinde Güncelleme Talimatı
+========================================
 
 Bu güncelleme mevcut ayarlarınıza (/etc/pydhcpd/config.yaml), TLS
 sertifikalarınıza ve veritabanınıza (/var/lib/pydhcpd/leases.db)

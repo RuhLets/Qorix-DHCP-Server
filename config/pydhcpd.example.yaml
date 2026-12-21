@@ -1,5 +1,5 @@
 # =============================================================================
-#  PyDHCPd örnek konfigürasyon  ->  /etc/pydhcpd/pydhcpd.yaml
+#  Qorix DHCP örnek konfigürasyon  ->  /etc/pydhcpd/pydhcpd.yaml
 #  Doğrulama:  pydhcpd --check -c /etc/pydhcpd/pydhcpd.yaml
 #  NOT: MAC adreslerini her zaman tırnak içinde yazın ("aa:bb:cc:dd:ee:ff").
 #  Süreler: 3600 | 30m | 12h | 8d | 1d12h | infinite

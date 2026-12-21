@@ -1,6 +1,6 @@
-# PyDHCPd Sistem Yöneticisi Kullanım Kılavuzu
+# Qorix Sistem Yöneticisi Kullanım Kılavuzu
 
-Bu doküman, Ubuntu Server (22.04 / 24.04) üzerinde çalışan PyDHCPd sunucusunun kurulumu, günlük yönetimi, yüksek erişilebilirlik (HA) yapılandırması ve sorun giderme adımlarını kapsar.
+Bu doküman, Ubuntu Server (22.04 / 24.04) üzerinde çalışan Qorix DHCP sunucusunun kurulumu, günlük yönetimi, yüksek erişilebilirlik (HA) yapılandırması ve sorun giderme adımlarını kapsar.
 
 ---
 

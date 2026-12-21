@@ -1,5 +1,5 @@
 [Unit]
-Description=PyDHCPd DHCPv4/DHCPv6 Sunucusu
+Description=Qorix DHCPv4/DHCPv6 Sunucusu
 After=network-online.target
 Wants=network-online.target
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PyDHCPd — Ubuntu 22.04 / 24.04 Kurulum Betiği
+# Qorix DHCP — Ubuntu 22.04 / 24.04 Kurulum Betiği
 # Kullanım:
 #   sudo bash deploy/install-ubuntu.sh                 # Varsayılan ağ arayüzü
 #   sudo bash deploy/install-ubuntu.sh ens192          # Tek arayüz
@@ -120,7 +120,7 @@ if [[ ! -f "$ETC_DIR/tls/cert.pem" ]]; then
     -keyout "$ETC_DIR/tls/key.pem" \
     -out "$ETC_DIR/tls/cert.pem" \
     -days 3650 \
-    -subj "/CN=$(hostname -f 2>/dev/null || hostname)/O=PyDHCPd" 2>/dev/null
+    -subj "/CN=$(hostname -f 2>/dev/null || hostname)/O=Qorix" 2>/dev/null
   chmod 600 "$ETC_DIR/tls/key.pem"
 fi
 
@@ -182,17 +182,17 @@ systemctl restart pydhcpd.service
 
 echo "==> [6/6] Güvenlik duvarı kuralları kontrol ediliyor..."
 if command -v ufw &>/dev/null && ufw status | grep -q "Status: active"; then
-  ufw allow 67/udp comment "PyDHCPd DHCPv4" >/dev/null || true
-  ufw allow 547/udp comment "PyDHCPd DHCPv6" >/dev/null || true
-  ufw allow 80/tcp comment "PyDHCPd HTTP Redirect" >/dev/null || true
-  ufw allow 443/tcp comment "PyDHCPd HTTPS" >/dev/null || true
-  ufw allow 647/tcp comment "PyDHCPd HA Failover" >/dev/null || true
+  ufw allow 67/udp comment "Qorix DHCPv4" >/dev/null || true
+  ufw allow 547/udp comment "Qorix DHCPv6" >/dev/null || true
+  ufw allow 80/tcp comment "Qorix HTTP Redirect" >/dev/null || true
+  ufw allow 443/tcp comment "Qorix HTTPS" >/dev/null || true
+  ufw allow 647/tcp comment "Qorix HA Failover" >/dev/null || true
 fi
 
 IP_ADDR="$(hostname -I | awk '{print $1}')"
 echo ""
 echo "=================================================================="
-echo " PyDHCPd kurulumu tamamlandı."
+echo " Qorix DHCP kurulumu tamamlandı."
 echo " Arayüz  : https://${IP_ADDR:-127.0.0.1}/"
 echo " Giriş   : admin / admin123"
 echo " Durum   : sudo systemctl status pydhcpd"

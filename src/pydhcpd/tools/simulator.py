@@ -193,7 +193,7 @@ def _parse_target(s: str) -> tuple[str, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="pydhcpd-sim", description="PyDHCPd istemci simülatörü")
+    ap = argparse.ArgumentParser(prog="pydhcpd-sim", description="Qorix istemci simülatörü")
     ap.add_argument("-s", "--server", action="append", required=True,
                     help="hedef sunucu host:port (HA testi için birden fazla verilebilir)")
     ap.add_argument("--mac", help="istemci MAC adresi (count=1 için)")

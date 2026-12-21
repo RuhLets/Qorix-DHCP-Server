@@ -245,7 +245,7 @@ def save_config(cfg: Config, target_path: str | None = None) -> Path | None:
     fd, tmp_name = tempfile.mkstemp(prefix=".pydhcpd-", suffix=".tmp", dir=str(target.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write("# PyDHCPd otomatik kaydedilen kurumsal konfigürasyon\n")
+            fh.write("# Qorix otomatik kaydedilen yapılandırma\n")
             fh.write(yaml_text)
             fh.flush()
             os.fsync(fh.fileno())

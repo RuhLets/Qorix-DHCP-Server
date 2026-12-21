@@ -63,7 +63,7 @@ async def _run(cfg) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="pydhcpd", description="PyDHCPd - Kurumsal Python DHCPv4 sunucusu")
+    ap = argparse.ArgumentParser(prog="pydhcpd", description="Qorix DHCPv4/DHCPv6 Sunucusu")
     ap.add_argument("-c", "--config", default=DEFAULT_CONFIG, help=f"konfigürasyon dosyası ({DEFAULT_CONFIG})")
     ap.add_argument("--check", action="store_true", help="konfigürasyonu doğrula ve çık")
     ap.add_argument("-v", "--verbose", action="store_true", help="DEBUG log seviyesi")

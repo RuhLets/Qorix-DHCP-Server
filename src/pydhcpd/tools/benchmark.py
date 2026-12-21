@@ -1,4 +1,4 @@
-"""PyDHCPd Mesai Başlangıcı Yük / Stres Testi (DORA Benchmark).
+"""Qorix Mesai Başlangıcı Yük / Stres Testi (DORA Benchmark).
 
 Kullanım:
   python -m pydhcpd.tools.benchmark --clients 2000 --concurrency 100
@@ -168,13 +168,13 @@ async def run_benchmark(clients: int = 2000, concurrency: int = 100, use_disk_db
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="PyDHCPd Mesai Başlangıcı DORA Yük Testi")
+    p = argparse.ArgumentParser(description="Qorix Mesai Başlangıcı DORA Yük Testi")
     p.add_argument("--clients", type=int, default=2000, help="Eşzamanlı istemci sayısı (varsayılan: 2000)")
     p.add_argument("--concurrency", type=int, default=100, help="Paralellik seviyesi (varsayılan: 100)")
     p.add_argument("--memory", action="store_true", help="Disk yerine :memory: SQLite kullan")
     args = p.parse_args()
     res = asyncio.run(run_benchmark(clients=args.clients, concurrency=args.concurrency, use_disk_db=not args.memory))
-    print("=== PyDHCPd DORA Yük Testi Sonuçları ===")
+    print("=== Qorix DORA Yük Testi Sonuçları ===")
     print(f"  İstemci Sayısı   : {res['succeeded']}/{res['clients']} başarılı (Hata: {res['failed']}, Çakışan IP: {res['duplicate_ips']})")
     print(f"  Toplam Süre      : {res['elapsed_sec']} sn (SQLite Disk: {res['disk_db']})")
     print(f"  Kira Hızı        : {res['leases_per_sec']} kira/sn ({res['packets_per_sec']} paket/sn)")

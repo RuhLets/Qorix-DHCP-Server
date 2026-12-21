@@ -1,4 +1,4 @@
-# pydhcpd-server
+# Qorix DHCP (`pydhcpd-server`)
 
 ![Version](https://img.shields.io/badge/version-1.0.1-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)

@@ -1,16 +1,16 @@
 {
-  "name": "pydhcpd-server Demo & Dev",
+  "name": "Qorix DHCP Demo & Dev",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "postCreateCommand": "pip install --no-cache-dir -e '.[dev]'",
   "postAttachCommand": "bash .devcontainer/start-demo.sh",
   "forwardPorts": [8067, 8090],
   "portsAttributes": {
     "8067": {
-      "label": "PyDHCPd Web UI (admin / admin123)",
+      "label": "Qorix DHCP Web UI (admin / admin123)",
       "onAutoForward": "openBrowser"
     },
     "8090": {
-      "label": "PyDHCPd Virtual Lab",
+      "label": "Qorix Virtual Lab",
       "onAutoForward": "notify"
     }
   }
