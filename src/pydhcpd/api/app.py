@@ -100,6 +100,9 @@ def create_app(server: "DHCPServer") -> web.Application:
             return True
         path = request.path
         method = request.method.upper()
+        # Oturum kapatma, kendi parolasını değiştirme ve 2FA ayarları tüm rollere açıktır
+        if path.startswith("/api/v1/auth/"):
+            return True
         # Kullanıcı yönetimi, TLS sertifikası, yedekler ve yapılandırma dışa aktarımı yalnızca admin'e açık
         if (path.startswith("/api/v1/users") or path.startswith("/api/v1/tls")
                 or path.startswith("/api/v1/backups") or path == "/api/v1/config/export"
@@ -125,7 +128,8 @@ def create_app(server: "DHCPServer") -> web.Application:
                   "role_label": "Yönetici", "auth_type": "token"}
         elif given.startswith("Bearer "):
             raw_tok = given[7:].strip()
-            sess_local = server.users.verify_session(raw_tok)
+            is_bg = request.headers.get("X-Bg-Poll") == "1"
+            sess_local = server.users.verify_session(raw_tok, is_bg_poll=is_bg)
             if sess_local is not None:
                 op = sess_local
             else:
@@ -736,8 +740,8 @@ def create_app(server: "DHCPServer") -> web.Application:
             return _err("geçersiz istek", 400)
         user = str(body.get("username", "")).strip()
         pwd = str(body.get("password", ""))
-        if not user or not pwd:
-            return _err("Kullanıcı adı ve parola gerekli", 400)
+        mfa_token = str(body.get("mfa_token", "")).strip()
+        totp_code = str(body.get("totp_code", "")).strip()
 
         # Brute-force koruması: kullanıcı bazlı (5/5dk) + IP bazlı (20/5dk) + bellek sınırı
         now = time.monotonic()
@@ -747,6 +751,45 @@ def create_app(server: "DHCPServer") -> web.Application:
                 _login_fails[k] = [t for t in _login_fails[k] if now - t < _LOGIN_WINDOW]
                 if not _login_fails[k]:
                     _login_fails.pop(k, None)
+
+        if mfa_token:
+            mfa_user = server.users.verify_mfa_challenge(mfa_token)
+            if not mfa_user:
+                return _err("2FA oturum doğrulama süresi dolmuş, yeniden giriş yapın", 401)
+            bf_key = f"{rem_ip}:{mfa_user}"
+            recent = [t for t in _login_fails[bf_key] if now - t < _LOGIN_WINDOW]
+            _login_fails[bf_key] = recent
+            ip_recent = [t for t in _ip_fails[rem_ip] if now - t < _LOGIN_WINDOW]
+            _ip_fails[rem_ip] = ip_recent
+            if len(recent) >= _LOGIN_MAX_ATTEMPTS or len(ip_recent) >= _LOGIN_MAX_IP_ATTEMPTS:
+                base_ts = recent[0] if len(recent) >= _LOGIN_MAX_ATTEMPTS else ip_recent[0]
+                wait_s = int(_LOGIN_WINDOW - (now - base_ts)) + 1
+                server.audit.log(51, ip=req.remote or "", hostname=mfa_user,
+                                 description=f"Brute-Force Kilitlendi ({wait_s}s)")
+                return _err(f"Çok fazla başarısız giriş denemesi. Lütfen {wait_s} saniye sonra tekrar deneyin.", 429)
+            if not totp_code:
+                return _err("6 haneli doğrulama kodu gerekli", 400)
+            local_u = server.users.get_user(mfa_user)
+            if local_u is None or not local_u.active or not server.users.verify_user_totp(mfa_user, totp_code):
+                _login_fails[bf_key].append(now)
+                _ip_fails[rem_ip].append(now)
+                server.audit.log(50, ip=req.remote or "", hostname=mfa_user, description="2FA Doğrulaması Başarısız")
+                return _err("2FA doğrulama kodu hatalı", 401)
+            _login_fails.pop(bf_key, None)
+            tok, exp = server.users.issue_session(local_u.username, local_u.display_name, local_u.role, "local")
+            role_tr = {"admin": "Yönetici", "operator": "Operatör", "viewer": "İzleyici"}.get(local_u.role, local_u.role)
+            server.audit.log(50, ip=req.remote or "", hostname=local_u.username, description=f"Giriş Başarılı (2FA · {role_tr})")
+            must_ch = local_u.must_change_pw or (local_u.username == "admin" and server.users.has_default_admin_password())
+            return web.json_response({
+                "token": tok, "username": local_u.username, "display_name": local_u.display_name,
+                "role": local_u.role, "auth_type": "local", "expires": int(exp),
+                "must_change_password": must_ch, "totp_enabled": local_u.totp_enabled,
+                "idle_timeout_sec": server.users.idle_timeout_sec,
+            })
+
+        if not user or not pwd:
+            return _err("Kullanıcı adı ve parola gerekli", 400)
+
         bf_key = f"{rem_ip}:{user.lower()}"
         recent = [t for t in _login_fails[bf_key] if now - t < _LOGIN_WINDOW]
         _login_fails[bf_key] = recent
@@ -762,13 +805,30 @@ def create_app(server: "DHCPServer") -> web.Application:
         # 1) Önce yerel kullanıcı veritabanında doğrula
         local_u = server.users.authenticate(user, pwd)
         if local_u is not None:
+            if local_u.totp_enabled:
+                if not totp_code:
+                    _login_fails.pop(bf_key, None)
+                    return web.json_response({
+                        "mfa_required": True,
+                        "mfa_token": server.users.issue_mfa_challenge(local_u.username),
+                        "username": local_u.username,
+                        "display_name": local_u.display_name,
+                    })
+                if not server.users.verify_user_totp(local_u.username, totp_code):
+                    _login_fails[bf_key].append(now)
+                    _ip_fails[rem_ip].append(now)
+                    server.audit.log(50, ip=req.remote or "", hostname=local_u.username, description="2FA Doğrulaması Başarısız")
+                    return _err("2FA doğrulama kodu hatalı", 401)
             _login_fails.pop(bf_key, None)
             tok, exp = server.users.issue_session(local_u.username, local_u.display_name, local_u.role, "local")
             role_tr = {"admin": "Yönetici", "operator": "Operatör", "viewer": "İzleyici"}.get(local_u.role, local_u.role)
             server.audit.log(50, ip=req.remote or "", hostname=local_u.username, description=f"Giriş Başarılı ({role_tr})")
+            must_ch = local_u.must_change_pw or (local_u.username == "admin" and server.users.has_default_admin_password())
             return web.json_response({
                 "token": tok, "username": local_u.username, "display_name": local_u.display_name,
                 "role": local_u.role, "auth_type": "local", "expires": int(exp),
+                "must_change_password": must_ch, "totp_enabled": local_u.totp_enabled,
+                "idle_timeout_sec": server.users.idle_timeout_sec,
             })
 
         # 2) Yerelde yoksa ve Active Directory etkinse AD ile doğrula
@@ -781,6 +841,8 @@ def create_app(server: "DHCPServer") -> web.Application:
                 return web.json_response({
                     "token": tok, "username": sam, "display_name": msg,
                     "role": "admin", "auth_type": "ad", "expires": int(exp),
+                    "must_change_password": False, "totp_enabled": False,
+                    "idle_timeout_sec": server.users.idle_timeout_sec,
                 })
             _login_fails[bf_key].append(now)
             _ip_fails[rem_ip].append(now)
@@ -792,14 +854,78 @@ def create_app(server: "DHCPServer") -> web.Application:
         server.audit.log(50, ip=req.remote or "", hostname=user, description="Giriş Başarısız: hatalı kullanıcı adı veya parola")
         return _err("Kullanıcı adı veya parola hatalı", 401)
 
+    async def auth_logout(req: web.Request) -> web.Response:
+        given = req.headers.get("Authorization", "")
+        if given.startswith("Bearer "):
+            server.users.revoke_session(given[7:].strip())
+        op = req.get(OPERATOR_KEY, {}) if OPERATOR_KEY is not None else req.get("operator", {})
+        server.audit.log(50, ip=req.remote or "", hostname=op.get("username", ""), description="Oturum Kapatıldı")
+        return web.json_response({"ok": True})
+
+    async def auth_change_password(req: web.Request) -> web.Response:
+        op = req.get(OPERATOR_KEY, {}) if OPERATOR_KEY is not None else req.get("operator", {})
+        if op.get("auth_type") != "local":
+            return _err("Parola değiştirme yalnızca yerel hesaplar için geçerlidir", 400)
+        try:
+            body = await _json_dict(req)
+            u = server.users.change_own_password(
+                op["username"],
+                str(body.get("old_password", "")),
+                str(body.get("new_password", "")),
+            )
+        except (ValueError, KeyError, TypeError) as e:
+            return _err(str(e), 400)
+        tok, exp = server.users.issue_session(u.username, u.display_name, u.role, "local")
+        server.audit.log(52, ip=req.remote or "", hostname=u.username, description="Kullanıcı kendi parolasını değiştirdi")
+        return web.json_response({
+            "ok": True, "token": tok, "expires": int(exp), "must_change_password": False, "user": u.to_dict(),
+        })
+
+    async def auth_2fa_setup(req: web.Request) -> web.Response:
+        op = req.get(OPERATOR_KEY, {}) if OPERATOR_KEY is not None else req.get("operator", {})
+        if op.get("auth_type") != "local":
+            return _err("2FA yalnızca yerel hesaplar için desteklenir", 400)
+        try:
+            res = server.users.setup_totp(op["username"])
+        except KeyError as e:
+            return _err(str(e), 404)
+        return web.json_response(res)
+
+    async def auth_2fa_enable(req: web.Request) -> web.Response:
+        op = req.get(OPERATOR_KEY, {}) if OPERATOR_KEY is not None else req.get("operator", {})
+        if op.get("auth_type") != "local":
+            return _err("2FA yalnızca yerel hesaplar için desteklenir", 400)
+        try:
+            body = await _json_dict(req)
+            server.users.enable_totp(op["username"], str(body.get("code", "")))
+        except (ValueError, TypeError) as e:
+            return _err(str(e), 400)
+        server.audit.log(52, ip=req.remote or "", hostname=op.get("username", ""), description="2FA (TOTP) etkinleştirildi")
+        return web.json_response({"ok": True, "totp_enabled": True})
+
+    async def auth_2fa_disable(req: web.Request) -> web.Response:
+        op = req.get(OPERATOR_KEY, {}) if OPERATOR_KEY is not None else req.get("operator", {})
+        if op.get("auth_type") != "local":
+            return _err("2FA yalnızca yerel hesaplar için desteklenir", 400)
+        try:
+            body = await _json_dict(req)
+            server.users.disable_totp(op["username"], str(body.get("password", "")))
+        except (ValueError, KeyError, TypeError) as e:
+            return _err(str(e), 400)
+        server.audit.log(52, ip=req.remote or "", hostname=op.get("username", ""), description="2FA (TOTP) devre dışı bırakıldı")
+        return web.json_response({"ok": True, "totp_enabled": False})
+
     async def users_list(_req: web.Request) -> web.Response:
         return web.json_response(server.users.list_users())
 
     async def users_create(req: web.Request) -> web.Response:
         try:
             body = await _json_dict(req)
-            u = server.users.create_user(str(body.get("username", "")), str(body.get("display_name", "")),
-                                         str(body.get("role", "viewer")), str(body.get("password", "")))
+            u = server.users.create_user(
+                str(body.get("username", "")), str(body.get("display_name", "")),
+                str(body.get("role", "viewer")), str(body.get("password", "")),
+                must_change_pw=bool(body.get("must_change_pw", False)),
+            )
         except (ValueError, TypeError) as e:
             return _err(str(e), 400)
         return web.json_response(u, status=201)
@@ -812,6 +938,7 @@ def create_app(server: "DHCPServer") -> web.Application:
                 display_name=body.get("display_name"), role=body.get("role"),
                 password=body.get("password") or None,
                 active=body.get("active") if "active" in body else None,
+                must_change_pw=bool(body["must_change_pw"]) if "must_change_pw" in body else None,
             )
         except KeyError as e:
             return _err(str(e), 404)
@@ -830,6 +957,25 @@ def create_app(server: "DHCPServer") -> web.Application:
 
     async def auth_me(req: web.Request) -> web.Response:
         return web.json_response(req.get(OPERATOR_KEY, {}) if OPERATOR_KEY is not None else req.get("operator", {}))
+
+    async def users_reset_2fa(req: web.Request) -> web.Response:
+        target = req.match_info["username"]
+        try:
+            server.users.reset_totp(target)
+        except KeyError as e:
+            return _err(str(e), 404)
+        server.audit.log(52, ip=req.remote or "", hostname=target, description=f"Yönetici {target} için 2FA sıfırladı")
+        return web.json_response({"ok": True, "username": target})
+
+    async def users_revoke_sessions(req: web.Request) -> web.Response:
+        target = req.match_info["username"]
+        if not server.users.revoke_user_sessions(target):
+            return _err(f"Kullanıcı bulunamadı: {target}", 404)
+        server.audit.log(52, ip=req.remote or "", hostname=target, description=f"Yönetici {target} oturumlarını sonlandırdı")
+        return web.json_response({"ok": True, "username": target})
+
+    async def audit_verify(_req: web.Request) -> web.Response:
+        return web.json_response(server.audit.verify_integrity())
 
     async def syslog_get(_req: web.Request) -> web.Response:
         return web.json_response(server.syslog.status())
@@ -1011,6 +1157,7 @@ def create_app(server: "DHCPServer") -> web.Application:
         web.post("/api/v1/backups", backups_create),
         web.post("/api/v1/backups/{file}/restore", backup_restore),
         web.get("/api/v1/audit", audit_logs),
+        web.get("/api/v1/audit/verify", audit_verify),
         web.get("/api/v1/v6/status", v6_status),
         web.post("/api/v1/v6/scopes", v6_scope_create),
         web.delete("/api/v1/v6/scopes/{name}", v6_scope_delete),
@@ -1023,10 +1170,17 @@ def create_app(server: "DHCPServer") -> web.Application:
         web.get("/api/v1/config/export", config_export),
         web.get("/api/v1/auth/info", auth_info),
         web.post("/api/v1/auth/login", auth_login),
+        web.post("/api/v1/auth/logout", auth_logout),
+        web.post("/api/v1/auth/change-password", auth_change_password),
+        web.post("/api/v1/auth/2fa/setup", auth_2fa_setup),
+        web.post("/api/v1/auth/2fa/enable", auth_2fa_enable),
+        web.post("/api/v1/auth/2fa/disable", auth_2fa_disable),
         web.get("/api/v1/auth/me", auth_me),
         web.get("/api/v1/users", users_list),
         web.post("/api/v1/users", users_create),
         web.put("/api/v1/users/{username}", users_update),
+        web.post("/api/v1/users/{username}/reset-2fa", users_reset_2fa),
+        web.post("/api/v1/users/{username}/revoke-sessions", users_revoke_sessions),
         web.delete("/api/v1/users/{username}", users_delete),
         web.get("/api/v1/syslog", syslog_get),
         web.put("/api/v1/syslog", syslog_put),

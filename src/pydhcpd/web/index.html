@@ -195,6 +195,7 @@
   </div>
   <div class="tb-right">
     <span id="hdrRole" class="user-chip">Yönetici</span>
+    <button class="menu-btn" onclick="openAccountSec(false)" title="Parola Değiştir ve 2FA Ayarları">Parola &amp; 2FA</button>
     <button class="menu-btn" onclick="toggleTheme()" id="themeBtn">Koyu Tema</button>
     <button class="menu-btn" onclick="logout()">Oturumu Kapat</button>
   </div>
@@ -229,7 +230,7 @@
 </div>
 <div class="banner warn" id="defaultPwBanner">
   <span>Güvenlik Hatırlatması: Varsayılan <b>admin</b> parolası hâlâ değiştirilmedi.</span>
-  <button class="btn btn-sec btn-xs" onclick="selectNode('users')">Parolayı Değiştir</button>
+  <button class="btn btn-sec btn-xs" onclick="openAccountSec(false)">Parolayı Değiştir</button>
 </div>
 
 <div class="workspace">
@@ -270,15 +271,22 @@
     </div>
     <div class="modal-body">
       <div class="login-err" id="loginErr"></div>
-      <div class="frow"><label>Kullanıcı Adı</label><input id="loginUser" placeholder="admin veya kullanici@kurum.local" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()"></div>
-      <div class="frow"><label>Parola</label>
-        <div style="display:flex;gap:4px">
-          <input type="password" id="loginPass" placeholder="Parola" autocomplete="current-password" style="flex:1" onkeydown="if(event.key==='Enter')doUserLogin()">
-          <button type="button" class="btn btn-sec btn-xs" onclick="togglePass('loginPass',this)">Göster</button>
+      <div id="loginCredBox">
+        <div class="frow"><label>Kullanıcı Adı</label><input id="loginUser" placeholder="admin veya kullanici@kurum.local" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()"></div>
+        <div class="frow"><label>Parola</label>
+          <div style="display:flex;gap:4px">
+            <input type="password" id="loginPass" placeholder="Parola" autocomplete="current-password" style="flex:1" onkeydown="if(event.key==='Enter')doUserLogin()">
+            <button type="button" class="btn btn-sec btn-xs" onclick="togglePass('loginPass',this)">Göster</button>
+          </div>
         </div>
+      </div>
+      <div id="loginMfaBox" style="display:none">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Doğrulayıcı uygulamanızdaki (Google/Microsoft Authenticator, FreeOTP) 6 haneli tek kullanımlık kodu girin.</div>
+        <div class="frow"><label>2FA Doğrulama Kodu</label><input id="loginTotp" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')doUserLogin()"></div>
       </div>
     </div>
     <div class="modal-foot">
+      <button class="btn btn-sec" id="loginMfaBackBtn" style="display:none" onclick="resetLoginMfa()">Geri Dön</button>
       <button class="btn" onclick="doUserLogin()">Oturum Aç</button>
     </div>
   </div>
@@ -477,25 +485,65 @@
   <div class="modal-foot"><button class="btn btn-sec" onclick="closeModal('winXmlModal')">Kapat</button><button class="btn btn-sec" onclick="runWinXmlImport(true)">Önizle</button><button class="btn" onclick="runWinXmlImport(false)">İçe Aktar</button></div>
 </div></div>
 
-<div class="modal-bg" id="userModal"><div class="modal" style="width:420px">
+<div class="modal-bg" id="userModal"><div class="modal" style="width:440px">
   <div class="modal-hdr"><span>Yeni Yönetim Kullanıcısı</span><button class="modal-x" onclick="closeModal('userModal')">×</button></div>
   <div class="modal-body">
     <div class="frow"><label>Kullanıcı Adı</label><input id="nuUser" placeholder="ahmet.yilmaz"></div>
     <div class="frow"><label>Ad Soyad</label><input id="nuName" placeholder="Ahmet Yılmaz"></div>
     <div class="frow"><label>Rol</label><select id="nuRole"><option value="viewer">İzleyici</option><option value="operator">Operatör</option><option value="admin">Yönetici</option></select></div>
-    <div class="frow"><label>Parola (min 6 krk)</label><input type="password" id="nuPass"></div>
+    <div class="frow"><label>Parola (min 8 krk, karmaşık)</label><input type="password" id="nuPass" placeholder="En az 8 krk; büyük/küçük harf, rakam ve sembol"></div>
+    <div class="frow"><label class="chk"><input type="checkbox" id="nuMustChange" checked> İlk girişte parola değişimini zorunlu kıl</label></div>
   </div>
   <div class="modal-foot"><button class="btn btn-sec" onclick="closeModal('userModal')">İptal</button><button class="btn" onclick="createUser()">Oluştur</button></div>
 </div></div>
 
-<div class="modal-bg" id="resetPassModal"><div class="modal" style="width:390px">
+<div class="modal-bg" id="resetPassModal"><div class="modal" style="width:410px">
   <div class="modal-hdr"><span>Parola Sıfırla: <span id="rpUserLabel" class="mono"></span></span><button class="modal-x" onclick="closeModal('resetPassModal')">×</button></div>
   <div class="modal-body">
     <input type="hidden" id="rpUsername">
-    <div class="frow"><label>Yeni Parola (min 6 krk)</label><input type="password" id="rpPass1"></div>
+    <div class="frow"><label>Yeni Parola (min 8 krk, karmaşık)</label><input type="password" id="rpPass1" placeholder="En az 8 krk; büyük/küçük harf, rakam ve sembol"></div>
     <div class="frow"><label>Yeni Parola (Tekrar)</label><input type="password" id="rpPass2" onkeydown="if(event.key==='Enter')submitResetPass()"></div>
   </div>
   <div class="modal-foot"><button class="btn btn-sec" onclick="closeModal('resetPassModal')">İptal</button><button class="btn" onclick="submitResetPass()">Güncelle</button></div>
+</div></div>
+
+<div class="modal-bg" id="accountSecModal"><div class="modal" style="width:490px">
+  <div class="modal-hdr"><span id="secModalTitle">Hesap Güvenliği — Parola &amp; 2FA</span><button class="modal-x" id="secXBtn" onclick="closeModal('accountSecModal')">×</button></div>
+  <div class="modal-body">
+    <div id="secForceWarn" style="display:none;padding:8px 10px;margin-bottom:10px;background:rgba(217,119,6,.12);border:1px solid var(--warn);font-size:12px;line-height:1.5">
+      <b>Zorunlu Güvenlik Adımı:</b> Varsayılan veya geçici parolanızla devam edemezsiniz. Lütfen en az 8 karakterli (büyük harf, küçük harf, rakam ve özel karakter içeren) güçlü bir parola belirleyin.
+    </div>
+    <div class="panel-box" style="margin-bottom:10px">
+      <div style="font-weight:600;margin-bottom:6px">Parola Değiştir</div>
+      <div class="frow"><label>Mevcut Parola</label><input type="password" id="cpOld" autocomplete="current-password"></div>
+      <div class="frow"><label>Yeni Parola</label><input type="password" id="cpNew1" placeholder="En az 8 krk; A-Z, a-z, 0-9, !@#$..." autocomplete="new-password"></div>
+      <div class="frow"><label>Yeni Parola (Tekrar)</label><input type="password" id="cpNew2" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitOwnPassword()"></div>
+      <div style="text-align:right;margin-top:6px"><button class="btn" onclick="submitOwnPassword()">Parolayı Güncelle</button></div>
+    </div>
+    <div class="panel-box" id="sec2faSection">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-weight:600">İki Faktörlü Doğrulama (TOTP 2FA)</span>
+        <span id="sec2faBadge" class="tag t-muted">Kapalı</span>
+      </div>
+      <div id="totpOffArea">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Google Authenticator, Microsoft Authenticator veya FreeOTP ile 6 haneli zaman bazlı doğrulama kodu kullanın.</div>
+        <button class="btn btn-sec btn-xs" onclick="startTotpSetup()">2FA Kurulumunu Başlat</button>
+        <div id="totpSetupBox" style="display:none;margin-top:8px;padding:8px;border:1px solid var(--border);background:var(--bar)">
+          <div style="font-size:11.5px;margin-bottom:4px">Doğrulayıcı uygulamanıza aşağıdaki gizli anahtarı ekleyin:</div>
+          <div id="totpSecretVal" class="mono" style="font-size:13px;font-weight:700;letter-spacing:1.5px;padding:6px 8px;background:var(--bg);border:1px solid var(--border);user-select:all;margin-bottom:6px"></div>
+          <div style="font-size:11px;color:var(--muted);word-break:break-all;margin-bottom:6px">URI: <span id="totpUriVal" class="mono"></span></div>
+          <div class="frow"><label>Uygulamanın Ürettiği 6 Haneli Kod</label>
+            <div style="display:flex;gap:6px"><input id="totpEnableCode" inputmode="numeric" maxlength="6" placeholder="123456" style="flex:1"><button class="btn btn-xs" onclick="confirmTotpEnable()">Doğrula ve Etkinleştir</button></div>
+          </div>
+        </div>
+      </div>
+      <div id="totpOnArea" style="display:none">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Bu hesapta 2FA aktiftir. Kapatmak için mevcut parolanızı girin:</div>
+        <div style="display:flex;gap:6px"><input type="password" id="totpDisablePass" placeholder="Mevcut parola" style="flex:1"><button class="btn btn-err btn-xs" onclick="submitTotpDisable()">2FA Devre Dışı Bırak</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-sec" id="secCloseBtn" onclick="closeModal('accountSecModal')">Kapat</button></div>
 </div></div>
 
 <div class="modal-bg" id="quickSearchModal" onclick="if(event.target===this)closeModal('quickSearchModal')"><div class="modal" style="width:580px">
@@ -516,13 +564,16 @@
 
 <script>
 let TOKEN = sessionStorage.getItem('pydhcpd_token') || '';
-let STATE = { status: null, leases: [], reservations: [], backups: [], audit: [], v6leases: [], optDefs: [], me: null, packets: [], users: [] };
+let STATE = { status: null, leases: [], reservations: [], backups: [], audit: [], v6leases: [], optDefs: [], me: null, packets: [], users: [], auditIntegrity: null };
 let ACTIVE_NODE = (location.hash || sessionStorage.getItem('pydhcpd_node') || '#server').replace(/^#/, '') || 'server';
 let EXPANDED = new Set(['server', 'security', 'system']);
 let LEASE_SORT = { col: 'ip', asc: true };
 let LEASE_FILTERS = { q: '', state: '', type: '' };
 let PKT_PAUSED = false;
 let _CF_RES = null;
+let _MFA_TOKEN = '';
+let _LAST_USER_ACT = Date.now();
+let _FORCE_PW_MODE = false;
 
 const RESERVED_OPT_CODES = new Set([1, 50, 51, 52, 53, 54, 55, 57, 58, 59, 61, 82]);
 const OPT_TR = {
@@ -668,15 +719,36 @@ function isLeaseReserved(l) {
   return STATE.reservations.find(r => (r.scope === l.scope && (r.mac || '').toLowerCase() === mac) || r.ip === l.ip) || null;
 }
 
-function showLogin() {
+function showLogin(reason = '') {
+  _MFA_TOKEN = '';
+  document.getElementById('loginCredBox').style.display = '';
+  document.getElementById('loginMfaBox').style.display = 'none';
+  document.getElementById('loginMfaBackBtn').style.display = 'none';
+  const totpEl = document.getElementById('loginTotp'); if (totpEl) totpEl.value = '';
+  const errEl = document.getElementById('loginErr');
+  if (reason) { errEl.textContent = reason; errEl.classList.add('show'); }
+  else { errEl.classList.remove('show'); }
   const el = document.getElementById('loginScreen');
   if (el.classList.contains('open')) return;
   el.classList.add('open');
   setTimeout(() => document.getElementById('loginUser')?.focus(), 40);
 }
+function resetLoginMfa() {
+  _MFA_TOKEN = '';
+  document.getElementById('loginCredBox').style.display = '';
+  document.getElementById('loginMfaBox').style.display = 'none';
+  document.getElementById('loginMfaBackBtn').style.display = 'none';
+  document.getElementById('loginTotp').value = '';
+  document.getElementById('loginErr').classList.remove('show');
+  setTimeout(() => document.getElementById('loginPass')?.focus(), 30);
+}
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
-  if (res.status === 401) { TOKEN = ''; sessionStorage.removeItem('pydhcpd_token'); showLogin(); throw new Error('Yetkisiz'); }
+  if (res.status === 401) {
+    TOKEN = ''; sessionStorage.removeItem('pydhcpd_token');
+    showLogin('Oturum süresi doldu veya sonlandırıldı, lütfen yeniden oturum açın.');
+    throw new Error('Yetkisiz');
+  }
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
   return data;
@@ -684,20 +756,50 @@ async function api(path, opts = {}) {
 async function doUserLogin() {
   const e = document.getElementById('loginErr'); e.classList.remove('show');
   try {
+    const payload = _MFA_TOKEN
+      ? { mfa_token: _MFA_TOKEN, totp_code: document.getElementById('loginTotp').value.trim() }
+      : { username: document.getElementById('loginUser').value.trim(), password: document.getElementById('loginPass').value };
     const res = await fetch('/api/v1/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: document.getElementById('loginUser').value.trim(), password: document.getElementById('loginPass').value }),
+      body: JSON.stringify(payload),
     });
     const d = await res.json();
     if (!res.ok) throw new Error(d.error || 'Giriş başarısız');
+    if (d.mfa_required) {
+      _MFA_TOKEN = d.mfa_token;
+      document.getElementById('loginCredBox').style.display = 'none';
+      document.getElementById('loginMfaBox').style.display = '';
+      document.getElementById('loginMfaBackBtn').style.display = '';
+      document.getElementById('loginTotp').value = '';
+      setTimeout(() => document.getElementById('loginTotp')?.focus(), 30);
+      return;
+    }
+    _MFA_TOKEN = '';
+    _LAST_USER_ACT = Date.now();
     TOKEN = d.token; sessionStorage.setItem('pydhcpd_token', TOKEN);
     document.getElementById('loginPass').value = '';
+    document.getElementById('loginTotp').value = '';
     document.getElementById('loginScreen').classList.remove('open');
     toast(`Oturum açıldı: ${d.display_name}`);
-    refreshAll();
+    await refreshAll();
+    if (d.must_change_password) openAccountSec(true);
   } catch (err) { e.textContent = err.message; e.classList.add('show'); }
 }
-function logout() { sessionStorage.removeItem('pydhcpd_token'); TOKEN = ''; location.reload(); }
+async function logout(reason = '') {
+  const tok = TOKEN;
+  TOKEN = ''; sessionStorage.removeItem('pydhcpd_token'); STATE.me = null;
+  if (tok) {
+    try { await fetch('/api/v1/auth/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + tok } }); } catch {}
+  }
+  if (reason) showLogin(reason); else location.reload();
+}
+['mousemove','keydown','click','scroll'].forEach(ev => window.addEventListener(ev, () => { _LAST_USER_ACT = Date.now(); }, { passive: true }));
+setInterval(() => {
+  const sec = Number(STATE.me?.idle_timeout_sec || 0);
+  if (TOKEN && sec > 0 && (Date.now() - _LAST_USER_ACT) > sec * 1000) {
+    logout('Hareketsizlik nedeniyle oturumunuz otomatik olarak kapatıldı.');
+  }
+}, 10000);
 
 let _ROLE_GUARD_OBS = null;
 function stripUnauthorizedDom(root = document) {
@@ -720,15 +822,16 @@ function enforceRoleClass(role, isRo) {
   }
 }
 
-async function refreshAll() {
+async function refreshAll(isBg = false) {
   if (!TOKEN) { showLogin(); return; }
   try {
+    const bgOpts = isBg ? { headers: { 'X-Bg-Poll': '1' } } : {};
     const reqs = [
-      api('/api/v1/status'), api('/api/v1/leases'), api('/api/v1/reservations'),
-      api('/api/v1/audit?limit=150'), api('/api/v1/v6/leases'),
-      api('/api/v1/auth/me'), api('/api/v1/packets?limit=500'),
+      api('/api/v1/status', bgOpts), api('/api/v1/leases', bgOpts), api('/api/v1/reservations', bgOpts),
+      api('/api/v1/audit?limit=150', bgOpts), api('/api/v1/v6/leases', bgOpts),
+      api('/api/v1/auth/me', bgOpts), api('/api/v1/packets?limit=500', bgOpts),
     ];
-    if (!STATE.optDefs.length) reqs.push(api('/api/v1/options/definitions'));
+    if (!STATE.optDefs.length) reqs.push(api('/api/v1/options/definitions', bgOpts));
     const res = await Promise.all(reqs);
     document.getElementById('connBanner').classList.remove('show');
     STATE.status = res[0]; STATE.leases = res[1]; STATE.reservations = res[2];
@@ -742,9 +845,12 @@ async function refreshAll() {
     document.getElementById('standbyBanner').classList.toggle('show', isRo);
     document.getElementById('defaultPwBanner').classList.toggle('show', role === 'admin' && !!STATE.status?.default_password_active);
     document.getElementById('hdrRole').textContent = `${STATE.me?.username || STATE.me?.display_name || 'admin'} · ${STATE.me?.role_label || role}`;
+    if (STATE.me?.must_change_password && !document.getElementById('accountSecModal').classList.contains('open')) {
+      openAccountSec(true);
+    }
     if (role === 'admin') {
-      try { STATE.users = await api('/api/v1/users'); } catch {}
-      try { STATE.backups = await api('/api/v1/backups'); } catch {}
+      try { STATE.users = await api('/api/v1/users', bgOpts); } catch {}
+      try { STATE.backups = await api('/api/v1/backups', bgOpts); } catch {}
     } else {
       STATE.users = []; STATE.backups = [];
     }
@@ -1556,10 +1662,26 @@ function trAuditDesc(d) {
   if (s.startsWith('Failover ')) return 'HA Durumu: ' + s.slice(9);
   return s;
 }
+async function verifyAuditChain() {
+  try {
+    STATE.auditIntegrity = await api('/api/v1/audit/verify');
+    if (STATE.auditIntegrity.ok) toast(`Bütünlük doğrulandı (${STATE.auditIntegrity.verified_rows} zincirli kayıt)`);
+    else toast(`Denetim kaydı tutarsızlığı saptandı! (${STATE.auditIntegrity.errors.length} hata)`, true);
+    renderView();
+  } catch (e) { toast(e.message, true); }
+}
 function viewAudit() {
   const rows = STATE.audit.map(r => `<tr><td>${esc(r.Date)}</td><td class="mono">${esc(r.Time)}</td><td>${esc(trAuditDesc(r.Description))}</td><td class="mono">${esc(r['IP Address'])}</td><td>${esc(r['Host Name'])}</td><td class="mono">${esc(r['MAC Address'])}</td><td>${esc(r.Scope)}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--muted)">Kayıt yok.</td></tr>';
-  setView(`${STATE.status.server} \\ Güvenlik \\ Denetim Kayıtları`, `<button class="btn btn-sec btn-xs" onclick="exportAuditCsv()">CSV İndir</button>`,
-    `<table class="grid"><thead><tr><th>Tarih</th><th>Saat</th><th>Açıklama</th><th>IP</th><th>İstemci / Kullanıcı</th><th>MAC</th><th>Havuz</th></tr></thead><tbody>${rows}</tbody></table>`);
+  let chainBanner = '<div style="padding:6px 12px;font-size:11.5px;border-bottom:1px solid var(--border);background:var(--bar);color:var(--muted)">SHA-256 Değişmezlik Zinciri aktif. Kontrol etmek için <b>Bütünlük Doğrula</b> butonunu kullanın.</div>';
+  const ai = STATE.auditIntegrity;
+  if (ai) {
+    chainBanner = ai.ok
+      ? `<div style="padding:6px 12px;font-size:11.5px;border-bottom:1px solid var(--border);background:rgba(22,163,74,.1)"><span class="tag t-ok">SHA-256 Zincir Sağlam</span> ${ai.files_checked} dosya, ${ai.verified_rows} zincirli satır doğrulandı${ai.legacy_rows ? ` (${ai.legacy_rows} eski biçim satır atlandı)` : ''}.</div>`
+      : `<div style="padding:6px 12px;font-size:11.5px;border-bottom:1px solid var(--border);background:rgba(220,38,38,.12)"><span class="tag t-err">Bütünlük İhlali</span> ${ai.errors.length} satırda oynama/silme şüphesi: ${(ai.errors[0]?.file||'')}:${ai.errors[0]?.line||''} (${esc(ai.errors[0]?.reason||'')})</div>`;
+  }
+  setView(`${STATE.status.server} \\ Güvenlik \\ Denetim Kayıtları`,
+    `<button class="btn btn-sec btn-xs" onclick="verifyAuditChain()">Bütünlük Doğrula</button><button class="btn btn-sec btn-xs" onclick="exportAuditCsv()">CSV İndir</button>`,
+    `${chainBanner}<table class="grid"><thead><tr><th>Tarih</th><th>Saat</th><th>Açıklama</th><th>IP</th><th>İstemci / Kullanıcı</th><th>MAC</th><th>Havuz</th></tr></thead><tbody>${rows}</tbody></table>`);
 }
 const _PKT_OPEN = new Set();
 const _PKT_FILTERS = { q: '', onlyIssues: false };
@@ -1815,21 +1937,27 @@ function viewUsers() {
     const roleCell = isSelf
       ? `<span class="tag t-info">${esc(u.role==='admin'?'Yönetici':u.role==='operator'?'Operatör':'İzleyici')}</span>`
       : `<select onchange="changeUserRole('${esc(u.username)}',this.value)"><option value="admin" ${u.role==='admin'?'selected':''}>Yönetici</option><option value="operator" ${u.role==='operator'?'selected':''}>Operatör</option><option value="viewer" ${u.role==='viewer'?'selected':''}>İzleyici</option></select>`;
+    const tfaCell = u.totp_enabled ? '<span class="tag t-ok">Etkin</span>' : '<span class="tag t-muted">Kapalı</span>';
+    const pwCell = u.must_change_pw ? '<span class="tag t-warn">Değişim Gerekli</span>' : '<span class="tag t-ok">Güncel</span>';
     const actBtns = isSelf
-      ? `<button class="btn btn-sec btn-xs" onclick="resetUserPass('${esc(u.username)}')">Parola Değiştir</button> <span class="tag t-muted">Mevcut Oturum</span>`
+      ? `<button class="btn btn-sec btn-xs" onclick="openAccountSec(false)">Parola &amp; 2FA</button> <span class="tag t-muted">Mevcut Oturum</span>`
       : `<button class="btn btn-sec btn-xs" onclick="resetUserPass('${esc(u.username)}')">Parola Sıfırla</button> ` +
+        (u.totp_enabled ? `<button class="btn btn-sec btn-xs" onclick="resetUser2fa('${esc(u.username)}')">2FA Sıfırla</button> ` : '') +
+        `<button class="btn btn-sec btn-xs" onclick="revokeUserSessions('${esc(u.username)}')">Oturumları Kapat</button> ` +
         `<button class="btn btn-sec btn-xs" onclick="toggleUserActive('${esc(u.username)}',${!u.active})">${u.active?'Pasifleştir':'Aktifleştir'}</button> ` +
         `<button class="btn btn-err btn-xs" onclick="deleteUser('${esc(u.username)}')">Sil</button>`;
     return `<tr>
       <td class="mono"><b>${esc(u.username)}</b></td><td>${esc(u.display_name)}</td>
       <td>${roleCell}</td>
       <td>${u.active?'<span class="tag t-ok">Aktif</span>':'<span class="tag t-muted">Pasif</span>'}</td>
+      <td>${tfaCell}</td>
+      <td>${pwCell}</td>
       <td class="mono" style="color:var(--muted)">${u.created ? fmtTime(u.created) : '-'}</td>
       <td>${actBtns}</td>
     </tr>`;
   }).join('');
   setView(`${STATE.status.server} \\ Sistem \\ Kullanıcılar & Roller`, `<button class="btn btn-xs" onclick="openModal('userModal')">+ Yeni Kullanıcı</button>`,
-    `<table class="grid"><thead><tr><th>Kullanıcı</th><th>Ad Soyad</th><th>Rol</th><th>Durum</th><th>Oluşturulma</th><th>İşlem</th></tr></thead><tbody>${rows}</tbody></table>
+    `<table class="grid"><thead><tr><th>Kullanıcı</th><th>Ad Soyad</th><th>Rol</th><th>Durum</th><th>2FA</th><th>Parola</th><th>Oluşturulma</th><th>İşlem</th></tr></thead><tbody>${rows}</tbody></table>
     <div style="padding:8px 12px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--border);background:var(--bar)">
       <b>Yönetici:</b> Tüm sunucu, havuz, HA, DDNS ve kullanıcı ayarları &nbsp;·&nbsp;
       <b>Operatör:</b> Sabit IP rezervasyonu ekleme/silme ve kira yönetimi &nbsp;·&nbsp;
@@ -2257,14 +2385,94 @@ async function saveServerSettings() {
   } catch (e) { toast(e.message, true); }
 }
 async function createUser() {
-  try { await api('/api/v1/users', { method:'POST', body: JSON.stringify({ username: document.getElementById('nuUser').value.trim(), display_name: document.getElementById('nuName').value.trim(), role: document.getElementById('nuRole').value, password: document.getElementById('nuPass').value }) }); closeModal('userModal'); toast('Kullanıcı oluşturuldu'); refreshAll(); } catch (e) { toast(e.message, true); }
+  try { await api('/api/v1/users', { method:'POST', body: JSON.stringify({ username: document.getElementById('nuUser').value.trim(), display_name: document.getElementById('nuName').value.trim(), role: document.getElementById('nuRole').value, password: document.getElementById('nuPass').value, must_change_pw: document.getElementById('nuMustChange').checked }) }); closeModal('userModal'); toast('Kullanıcı oluşturuldu'); refreshAll(); } catch (e) { toast(e.message, true); }
 }
 async function changeUserRole(u, role) { try { await api(`/api/v1/users/${encodeURIComponent(u)}`, { method:'PUT', body: JSON.stringify({ role }) }); toast('Rol güncellendi'); refreshAll(); } catch (e) { toast(e.message, true); } }
 function resetUserPass(u) { document.getElementById('rpUsername').value=u; document.getElementById('rpUserLabel').textContent=u; document.getElementById('rpPass1').value=''; document.getElementById('rpPass2').value=''; openModal('resetPassModal'); }
 async function submitResetPass() {
   const p1 = document.getElementById('rpPass1').value, p2 = document.getElementById('rpPass2').value;
-  if (p1.length < 6 || p1 !== p2) { toast('Parola en az 6 karakter olmalı ve eşleşmeli', true); return; }
-  try { await api(`/api/v1/users/${encodeURIComponent(document.getElementById('rpUsername').value)}`, { method:'PUT', body: JSON.stringify({ password: p1 }) }); closeModal('resetPassModal'); toast('Parola güncellendi'); } catch (e) { toast(e.message, true); }
+  if (p1.length < 8 || p1 !== p2) { toast('Parola en az 8 karakter olmalı ve eşleşmeli', true); return; }
+  try { await api(`/api/v1/users/${encodeURIComponent(document.getElementById('rpUsername').value)}`, { method:'PUT', body: JSON.stringify({ password: p1 }) }); closeModal('resetPassModal'); toast('Parola güncellendi'); refreshAll(); } catch (e) { toast(e.message, true); }
+}
+async function resetUser2fa(u) {
+  if (await uiConfirm(`'${u}' kullanıcısının 2FA koruması sıfırlansın mı?`)) {
+    try { await api(`/api/v1/users/${encodeURIComponent(u)}/reset-2fa`, { method:'POST' }); toast(`${u} için 2FA sıfırlandı`); refreshAll(); } catch (e) { toast(e.message, true); }
+  }
+}
+async function revokeUserSessions(u) {
+  if (await uiConfirm(`'${u}' kullanıcısının tüm açık oturumları sonlandırılsın mı?`)) {
+    try { await api(`/api/v1/users/${encodeURIComponent(u)}/revoke-sessions`, { method:'POST' }); toast(`${u} oturumları kapatıldı`); } catch (e) { toast(e.message, true); }
+  }
+}
+function openAccountSec(forced = false) {
+  if (STATE.me && STATE.me.auth_type && STATE.me.auth_type !== 'local') {
+    toast('Parola ve 2FA ayarları yalnızca yerel kullanıcı hesapları içindir', true);
+    return;
+  }
+  _FORCE_PW_MODE = !!forced;
+  document.getElementById('cpOld').value = '';
+  document.getElementById('cpNew1').value = '';
+  document.getElementById('cpNew2').value = '';
+  document.getElementById('totpDisablePass').value = '';
+  document.getElementById('totpSetupBox').style.display = 'none';
+  document.getElementById('secForceWarn').style.display = _FORCE_PW_MODE ? '' : 'none';
+  document.getElementById('secCloseBtn').style.display = _FORCE_PW_MODE ? 'none' : '';
+  document.getElementById('secXBtn').style.display = _FORCE_PW_MODE ? 'none' : '';
+  const enabled = !!STATE.me?.totp_enabled;
+  document.getElementById('sec2faBadge').textContent = enabled ? 'Etkin' : 'Kapalı';
+  document.getElementById('sec2faBadge').className = enabled ? 'tag t-ok' : 'tag t-muted';
+  document.getElementById('totpOffArea').style.display = enabled ? 'none' : '';
+  document.getElementById('totpOnArea').style.display = enabled ? '' : 'none';
+  openModal('accountSecModal');
+  setTimeout(() => document.getElementById('cpOld')?.focus(), 40);
+}
+async function submitOwnPassword() {
+  const oldPw = document.getElementById('cpOld').value;
+  const p1 = document.getElementById('cpNew1').value, p2 = document.getElementById('cpNew2').value;
+  if (!oldPw) { toast('Mevcut parola gerekli', true); return; }
+  if (p1 !== p2) { toast('Yeni parolalar eşleşmiyor', true); return; }
+  try {
+    const r = await api('/api/v1/auth/change-password', { method:'POST', body: JSON.stringify({ old_password: oldPw, new_password: p1 }) });
+    if (r.token) { TOKEN = r.token; sessionStorage.setItem('pydhcpd_token', TOKEN); }
+    if (STATE.me) STATE.me.must_change_password = false;
+    document.getElementById('cpOld').value = ''; document.getElementById('cpNew1').value = ''; document.getElementById('cpNew2').value = '';
+    toast('Parolanız güncellendi');
+    if (_FORCE_PW_MODE) { _FORCE_PW_MODE = false; closeModal('accountSecModal'); }
+    else { document.getElementById('secForceWarn').style.display = 'none'; document.getElementById('secCloseBtn').style.display = ''; document.getElementById('secXBtn').style.display = ''; }
+    refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+async function startTotpSetup() {
+  try {
+    const r = await api('/api/v1/auth/2fa/setup', { method:'POST' });
+    document.getElementById('totpSecretVal').textContent = r.secret;
+    document.getElementById('totpUriVal').textContent = r.otpauth_uri;
+    document.getElementById('totpEnableCode').value = '';
+    document.getElementById('totpSetupBox').style.display = '';
+    setTimeout(() => document.getElementById('totpEnableCode')?.focus(), 30);
+  } catch (e) { toast(e.message, true); }
+}
+async function confirmTotpEnable() {
+  const code = document.getElementById('totpEnableCode').value.trim();
+  if (!code) { toast('6 haneli doğrulama kodunu girin', true); return; }
+  try {
+    await api('/api/v1/auth/2fa/enable', { method:'POST', body: JSON.stringify({ code }) });
+    if (STATE.me) STATE.me.totp_enabled = true;
+    toast('2FA (TOTP) başarıyla etkinleştirildi');
+    openAccountSec(_FORCE_PW_MODE);
+    refreshAll();
+  } catch (e) { toast(e.message, true); }
+}
+async function submitTotpDisable() {
+  const pw = document.getElementById('totpDisablePass').value;
+  if (!pw) { toast('Mevcut parola gerekli', true); return; }
+  try {
+    await api('/api/v1/auth/2fa/disable', { method:'POST', body: JSON.stringify({ password: pw }) });
+    if (STATE.me) STATE.me.totp_enabled = false;
+    toast('2FA devre dışı bırakıldı');
+    openAccountSec(_FORCE_PW_MODE);
+    refreshAll();
+  } catch (e) { toast(e.message, true); }
 }
 async function deleteUser(u) { if (await uiConfirm(`'${u}' silinsin mi?`)) { try { await api(`/api/v1/users/${encodeURIComponent(u)}`, { method:'DELETE' }); toast('Silindi'); refreshAll(); } catch (e) { toast(e.message, true); } } }
 async function saveAdConfig() {
@@ -2309,7 +2517,7 @@ function renderQuickSearch() {
   el.querySelectorAll('.ctx-item').forEach(n => { n.onclick = () => { closeModal('quickSearchModal'); hits[Number(n.dataset.i)].fn(); }; });
 }
 
-setInterval(() => { if (document.getElementById('autoRefresh').checked && TOKEN) refreshAll(); }, 5000);
+setInterval(() => { if (document.getElementById('autoRefresh').checked && TOKEN) refreshAll(true); }, 5000);
 refreshAll();</script>
 </body>
 </html>

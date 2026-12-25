@@ -1,4 +1,4 @@
-"""Windows DHCP 'Audit Logging' benzeri günlük CSV denetim kaydı.
+"""Windows DHCP 'Audit Logging' benzeri günlük CSV denetim kaydı + SHA-256 Bütünlük Zinciri.
 
 Dosyalar: DhcpSrvLog-Mon.log ... DhcpSrvLog-Sun.log (haftalık döngü; Windows gibi
 dosya bir önceki haftadan kalmışsa üzerine yazılır). Olay kodları 0-36 arası
@@ -7,8 +7,10 @@ Windows ile aynıdır; 40+ Qorix'e özeldir.
 from __future__ import annotations
 
 import csv
+import hashlib
 import logging
 import os
+import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import TextIO
@@ -38,8 +40,14 @@ EVENTS = {
 }
 
 _DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-_HEADER = ["ID", "Date", "Time", "Description", "IP Address", "Host Name", "MAC Address", "Scope"]
+_HEADER = ["ID", "Date", "Time", "Description", "IP Address", "Host Name", "MAC Address", "Scope", "Hash"]
+_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_AUDIT_FILE_BYTES = 50 * 1024 * 1024  # Günlük dosya 50 MB'ı aşarsa rotasyon
+
+
+def _chain_hash(prev_hash: str, fields: list[str | int]) -> str:
+    payload = "|".join([prev_hash] + [str(f) for f in fields[:8]])
+    return hashlib.sha256(payload.encode("utf-8", errors="replace")).hexdigest()
 
 
 class AuditLog:
@@ -52,6 +60,7 @@ class AuditLog:
         self._writer = None
         self._day: date | None = None
         self._path: Path | None = None
+        self._prev_hash: str = "GENESIS"
 
     def _prune_old(self) -> None:
         if not self.dir.exists():
@@ -63,6 +72,17 @@ class AuditLog:
                     p.unlink(missing_ok=True)
             except OSError:
                 pass
+
+    def _resume_prev_hash(self, path: Path) -> str:
+        prev = "GENESIS"
+        try:
+            with open(path, "r", encoding="utf-8", newline="") as fh:
+                for row in csv.reader(fh):
+                    if len(row) >= 9 and _HASH_RE.match(row[8]):
+                        prev = row[8]
+        except OSError:
+            pass
+        return prev
 
     def _ensure(self, now: datetime) -> None:
         if self._day == now.date() and self._fh:
@@ -76,15 +96,21 @@ class AuditLog:
                     self._path.replace(rotated)
                 except OSError:
                     pass
+            self._prev_hash = "GENESIS"
         else:
             self.close()
             self._prune_old()
+            self._prev_hash = "GENESIS"
         self.dir.mkdir(parents=True, exist_ok=True)
         path = self.dir / f"DhcpSrvLog-{_DAYS[now.weekday()]}.log"
         mode = "a"
         if path.exists() and datetime.fromtimestamp(os.path.getmtime(path)).date() != now.date():
             mode = "w"
         new = mode == "w" or not path.exists() or path.stat().st_size == 0
+        if not new:
+            self._prev_hash = self._resume_prev_hash(path)
+        else:
+            self._prev_hash = "GENESIS"
         self._fh = open(path, mode, newline="", encoding="utf-8")
         self._writer = csv.writer(self._fh)
         if new:
@@ -102,8 +128,11 @@ class AuditLog:
         now = datetime.now()
         try:
             self._ensure(now)
-            self._writer.writerow([event_id, now.strftime("%m/%d/%y"), now.strftime("%H:%M:%S"),
-                                   desc, ip, hostname or "", mac, scope])
+            row8 = [event_id, now.strftime("%m/%d/%y"), now.strftime("%H:%M:%S"),
+                    desc, ip, hostname or "", mac, scope]
+            entry_hash = _chain_hash(self._prev_hash, row8)
+            self._writer.writerow(row8 + [entry_hash])
+            self._prev_hash = entry_hash
             self._fh.flush()
         except OSError as e:
             log.error("Audit log yazılamadı: %s", e)
@@ -119,12 +148,55 @@ class AuditLog:
                 with open(path, "r", encoding="utf-8", newline="") as fh:
                     reader = list(csv.DictReader(fh))
                 for r in reversed(reader):
-                    rows.append(dict(r))
+                    d = dict(r)
+                    d.pop(None, None)
+                    rows.append(d)
                     if len(rows) >= limit:
                         return rows
             except OSError:
                 continue
         return rows
+
+    def verify_integrity(self) -> dict:
+        """Günlük denetim kayıtlarının SHA-256 hash zincirini doğrular (kurcalama tespiti)."""
+        if not self.dir.exists():
+            return {"ok": True, "files_checked": 0, "verified_rows": 0, "legacy_rows": 0, "errors": []}
+        files = sorted(self.dir.glob("DhcpSrvLog-*.log"))
+        verified = 0
+        legacy = 0
+        errors: list[dict] = []
+        for path in files:
+            prev = "GENESIS"
+            try:
+                with open(path, "r", encoding="utf-8", newline="") as fh:
+                    reader = csv.reader(fh)
+                    for lineno, row in enumerate(reader, start=1):
+                        if lineno == 1 and row[:4] == _HEADER[:4]:
+                            continue
+                        if not row:
+                            continue
+                        if len(row) < 9:
+                            legacy += 1
+                            continue
+                        rec_hash = row[8]
+                        if not _HASH_RE.match(rec_hash):
+                            errors.append({"file": path.name, "line": lineno, "reason": "Geçersiz hash biçimi"})
+                            continue
+                        expected = _chain_hash(prev, row[:8])
+                        if expected != rec_hash:
+                            errors.append({"file": path.name, "line": lineno, "reason": "Kayıt değiştirilmiş veya satır silinmiş"})
+                        else:
+                            verified += 1
+                        prev = rec_hash
+            except OSError as e:
+                errors.append({"file": path.name, "line": 0, "reason": f"Okuma hatası: {e}"})
+        return {
+            "ok": len(errors) == 0,
+            "files_checked": len(files),
+            "verified_rows": verified,
+            "legacy_rows": legacy,
+            "errors": errors[:50],
+        }
 
     def close(self) -> None:
         if self._fh:
