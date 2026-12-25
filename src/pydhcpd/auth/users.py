@@ -254,7 +254,7 @@ class UserStore:
         pv = self._pw_version(username)[0] if auth_type == "local" else ""
         payload = json.dumps({
             "u": username, "n": display_name, "r": role, "t": auth_type,
-            "pv": pv, "jti": jti, "iat": round(now, 3), "exp": int(exp),
+            "pv": pv, "jti": jti, "iat": now, "exp": int(exp),
         }, separators=(",", ":")).encode("utf-8")
         b64 = base64.urlsafe_b64encode(payload).decode("ascii")
         sig = hmac.new(self._key, b64.encode("ascii"), hashlib.sha256).hexdigest()
@@ -440,7 +440,7 @@ class UserStore:
             self._db.execute(
                 "UPDATE users SET password_hash=?, must_change_pw=0, pw_updated=?, pw_history=?, revoked_before=? "
                 "WHERE username=?",
-                (new_ph, now, json.dumps(new_hist), now, u),
+                (new_ph, now, json.dumps(new_hist), now - 0.01, u),
             )
             if u == "admin":
                 self._default_admin_pw_cache = None
