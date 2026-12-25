@@ -1,17 +1,17 @@
 # Qorix DHCP Server
 
-![Version](https://img.shields.io/badge/version-1.0.1-blue)
+![Version](https://img.shields.io/badge/version-1.0.2-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![Platform](https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04-E95420)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/Qorix-DHCP-Server)
 
-Ubuntu Linux üzerinde çalışan; ağdaki tüm istemcilere (**Windows, Linux, macOS, VoIP telefonlar, PXE/SCCM ve ağ cihazları**) hizmet veren yüksek erişilebilirlikli (HA) **DHCPv4 & DHCPv6 sunucusu** ve yerleşik **Web Yönetim Konsolu**.
+Ubuntu Linux (22.04 / 24.04) üzerinde çalışan; ağdaki tüm istemcilere (**Windows, Linux, macOS, VoIP telefonlar, PXE/SCCM ve ağ cihazları**) hizmet veren yüksek erişilebilirlikli (HA) **DHCPv4 & DHCPv6 sunucusu** ve yerleşik **Web Yönetim Konsolu**.
 
 Windows Server DHCP'nin gelişmiş özellik setini (politikalar, çift SCCM/PXE, failover, rezervasyon seçenekleri, filtreler, XML aktarım) hafif, tek servisli ve modern bir Linux çözümüne taşır.
 
 ---
 
-## GitHub Codespaces ile Canlı Demo
+## GitHub Codespaces ile Tek Tıkla Canlı Dene
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/Qorix-DHCP-Server)
 
@@ -78,7 +78,7 @@ Codespace açıldığında örnek bir demo DHCP sunucusu (**Port 8067**) ve Sana
 
 ---
 
-## Kurulum
+## Kurulum (Ubuntu 22.04 / 24.04)
 
 ```bash
 git clone https://github.com/RuhLets/Qorix-DHCP-Server.git
@@ -91,6 +91,15 @@ sudo bash deploy/install-ubuntu.sh
 
 Kurulum sonrası Web Yönetim Paneli **`https://<SUNUCU_IP>/`** adresinden açılır (`http://` istekleri otomatik olarak HTTPS'e yönlendirilir).  
 Varsayılan giriş: **`admin` / `admin123`** *(ilk girişte kullanıcılar ekranından değiştirmeniz önerilir).*
+
+### Mevcut Kurulumu Güncelleme
+`/etc/pydhcpd/config.yaml`, `/etc/pydhcpd/tls/` sertifikalarınız, `/var/lib/pydhcpd/leases.db` veritabanınız ve `/var/log/pydhcpd/` loglarınız korunarak yalnızca uygulama kodunu güncellemek için:
+
+```bash
+sudo bash deploy/update-ubuntu.sh
+```
+
+---
 
 ## Servis ve CLI Komutları
 
