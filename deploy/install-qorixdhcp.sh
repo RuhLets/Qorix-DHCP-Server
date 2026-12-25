@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Qorix DHCP — Ubuntu 22.04 / 24.04 Kurulum Betiği
+# Qorix DHCP — Kurumsal Kurulum Betiği (Ubuntu 22.04 / 24.04)
 # Kullanım:
-#   sudo bash deploy/install-ubuntu.sh                 # Varsayılan ağ arayüzü
-#   sudo bash deploy/install-ubuntu.sh ens192          # Tek arayüz
-#   sudo bash deploy/install-ubuntu.sh ens192,ens224   # Çoklu arayüz
+#   sudo bash deploy/install-qorixdhcp.sh                 # Varsayılan ağ arayüzü
+#   sudo bash deploy/install-qorixdhcp.sh ens192          # Tek arayüz
+#   sudo bash deploy/install-qorixdhcp.sh ens192,ens224   # Çoklu arayüz
 set -euo pipefail
 
 RAW_IFACES="${1:-$(ip route show default 2>/dev/null | awk '{print $5; exit}')}"
@@ -33,10 +33,25 @@ if command -v python3 &>/dev/null && python3 -c "import venv, ensurepip" &>/dev/
 fi
 
 echo "==> [1/6] Sistem gereksinimleri kontrol ediliyor..."
+if ! command -v systemctl &>/dev/null; then
+  echo "HATA: systemd (systemctl) bulunamadı." >&2
+  exit 1
+fi
 if [[ $USE_LOCAL_PKGS -eq 1 ]]; then
   if ! command -v python3 &>/dev/null; then
     echo "HATA: Sunucuda python3 bulunamadı." >&2
     exit 1
+  fi
+  if ! python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"; then
+    echo "HATA: Python 3.10 veya üzeri gereklidir." >&2
+    exit 1
+  fi
+  if ! command -v openssl &>/dev/null; then
+    echo "HATA: Sunucuda openssl bulunamadı (TLS sertifikası ve token üretimi için gereklidir)." >&2
+    exit 1
+  fi
+  if ! command -v ping &>/dev/null; then
+    echo "UYARI: 'ping' komutu bulunamadı; ICMP çakışma kontrolü yalnızca ham soket yetkisiyle çalışacaktır." >&2
   fi
 else
   export DEBIAN_FRONTEND=noninteractive
@@ -194,6 +209,6 @@ echo ""
 echo "=================================================================="
 echo " Qorix DHCP kurulumu tamamlandı."
 echo " Arayüz  : https://${IP_ADDR:-127.0.0.1}/"
-echo " Giriş   : admin / admin123"
+echo " Giriş   : admin / admin123 (ilk girişte parola değişimi zorunludur)"
 echo " Durum   : sudo systemctl status pydhcpd"
 echo "=================================================================="

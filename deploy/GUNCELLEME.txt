@@ -13,7 +13,7 @@ Kurulum Adımları (Ubuntu Sunucuda)
 
    tar -xzf pydhcpd-guncelleme.tar.gz
    cd pydhcpd-guncelleme
-   sudo bash update-ubuntu.sh
+   sudo bash update-qorixdhcp.sh
 
 3. Servisin aktif olduğunu doğrulayın:
 

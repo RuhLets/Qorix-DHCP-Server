@@ -3,7 +3,7 @@
 # Kullanım:
 #   tar -xzf pydhcpd-guncelleme.tar.gz
 #   cd pydhcpd-guncelleme
-#   sudo bash update-ubuntu.sh
+#   sudo bash update-qorixdhcp.sh
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
@@ -19,7 +19,7 @@ if [[ ! -d "$INSTALL_DIR" ]]; then
   exit 1
 fi
 
-echo "==> [1/3] Uygulama dosyaları güncelleniyor (config.yaml ve leases.db korunuyor)..."
+echo "==> [1/4] Uygulama dosyaları güncelleniyor (config.yaml ve leases.db korunuyor)..."
 rm -rf "$INSTALL_DIR/src/pydhcpd"
 mkdir -p "$INSTALL_DIR/src"
 cp -r "$SRC_DIR/src/pydhcpd" "$INSTALL_DIR/src/pydhcpd"
@@ -37,11 +37,20 @@ for sp in "$INSTALL_DIR"/.venv/lib/python*/site-packages/pydhcpd; do
   fi
 done
 
-echo "==> [2/3] Qorix DHCP servisi yeniden başlatılıyor..."
+echo "==> [2/4] Python bağımlılıkları doğrulanıyor..."
+if [[ -x "$INSTALL_DIR/.venv/bin/python3" ]]; then
+  "$INSTALL_DIR/.venv/bin/python3" -c "import yaml, aiohttp, dns, ldap3, pydhcpd"
+elif [[ -d "$INSTALL_DIR/lib" ]]; then
+  PYTHONPATH="$INSTALL_DIR/lib" python3 -c "import yaml, aiohttp, dns, ldap3, pydhcpd"
+else
+  PYTHONPATH="$INSTALL_DIR/src" python3 -c "import yaml, aiohttp, dns, ldap3, pydhcpd"
+fi
+
+echo "==> [3/4] Qorix DHCP servisi yeniden başlatılıyor..."
 systemctl restart pydhcpd.service
 sleep 1
 
-echo "==> [3/3] Servis durumu doğrulanıyor..."
+echo "==> [4/4] Servis durumu doğrulanıyor..."
 if systemctl is-active --quiet pydhcpd.service; then
   echo "Güncelleme tamamlandı — pydhcpd servisi aktif ve çalışıyor."
 else

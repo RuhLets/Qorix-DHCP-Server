@@ -83,11 +83,11 @@ Codespace açıldığında örnek bir demo DHCP sunucusu (**Port 8067**) ve Sana
 ```bash
 git clone https://github.com/RuhLets/Qorix-DHCP-Server.git
 cd Qorix-DHCP-Server
-sudo bash deploy/install-ubuntu.sh
+sudo bash deploy/install-qorixdhcp.sh
 ```
 
-- Tek ağ arayüzü belirtmek için: `sudo bash deploy/install-ubuntu.sh ens192`
-- Çoklu arayüz (VLAN) için: `sudo bash deploy/install-ubuntu.sh ens192,ens192.110`
+- Tek ağ arayüzü belirtmek için: `sudo bash deploy/install-qorixdhcp.sh ens192`
+- Çoklu arayüz (VLAN) için: `sudo bash deploy/install-qorixdhcp.sh ens192,ens192.110`
 
 Kurulum sonrası Web Yönetim Paneli **`https://<SUNUCU_IP>/`** adresinden açılır (`http://` istekleri otomatik olarak HTTPS'e yönlendirilir).  
 Varsayılan giriş: **`admin` / `admin123`** *(ilk girişte kullanıcılar ekranından değiştirmeniz önerilir).*
@@ -96,7 +96,7 @@ Varsayılan giriş: **`admin` / `admin123`** *(ilk girişte kullanıcılar ekran
 `/etc/pydhcpd/config.yaml`, `/etc/pydhcpd/tls/` sertifikalarınız, `/var/lib/pydhcpd/leases.db` veritabanınız ve `/var/log/pydhcpd/` loglarınız korunarak yalnızca uygulama kodunu güncellemek için:
 
 ```bash
-sudo bash deploy/update-ubuntu.sh
+sudo bash deploy/update-qorixdhcp.sh
 ```
 
 ---

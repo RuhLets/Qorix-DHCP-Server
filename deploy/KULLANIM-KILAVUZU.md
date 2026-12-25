@@ -12,16 +12,16 @@ Kurulum paketini (`pydhcpd-ubuntu.tar.gz`) Ubuntu sunucuya kopyaladıktan sonra 
 ```bash
 tar -xzf pydhcpd-ubuntu.tar.gz
 cd pydhcpd
-sudo bash deploy/install-ubuntu.sh
+sudo bash deploy/install-qorixdhcp.sh
 ```
 
 - Varsayılan ağ arayüzü otomatik algılanır. Arayüzü elle belirtmek için:
   ```bash
-  sudo bash deploy/install-ubuntu.sh ens192
+  sudo bash deploy/install-qorixdhcp.sh ens192
   ```
 - Birden fazla ağ kartı veya VLAN arayüzü dinlemek için virgülle ayırın:
   ```bash
-  sudo bash deploy/install-ubuntu.sh ens192,ens192.110,ens192.120
+  sudo bash deploy/install-qorixdhcp.sh ens192,ens192.110,ens192.120
   ```
 - Aynı komut mevcut bir kurulumun üzerinde tekrar çalıştırıldığında `/etc/pydhcpd/config.yaml` ve `/var/lib/pydhcpd/leases.db` dosyalarına dokunulmadan yalnızca uygulama güncellenir.
 
