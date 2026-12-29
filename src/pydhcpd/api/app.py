@@ -1003,9 +1003,36 @@ def create_app(server: "DHCPServer") -> web.Application:
             return _err(str(e), 400)
         return web.json_response(res)
 
-    async def ad_test(_req: web.Request) -> web.Response:
-        ok, msg = await asyncio.to_thread(server.ad.test_connection_sync)
-        return web.json_response({"ok": ok, "message": msg}, status=200 if ok else 502)
+    async def ad_test(req: web.Request) -> web.Response:
+        tester = server.ad
+        if req.can_read_body:
+            try:
+                body = await _json_dict(req)
+            except ValueError:
+                body = {}
+            if body:
+                from ..auth.ad import AdAuthenticator
+                from ..config.schema import ActiveDirectorySettings
+                cur = server.ad.cfg
+                tester = AdAuthenticator(ActiveDirectorySettings(
+                    enabled=bool(body.get("enabled", cur.enabled)),
+                    server=str(body.get("server", cur.server)).strip(),
+                    port=int(body.get("port", cur.port) or cur.port),
+                    use_ssl=bool(body.get("use_ssl", cur.use_ssl)),
+                    start_tls=bool(body.get("start_tls", cur.start_tls)),
+                    domain=str(body.get("domain", cur.domain)).strip(),
+                    base_dn=str(body.get("base_dn", cur.base_dn)).strip(),
+                    admin_group=str(body.get("admin_group", cur.admin_group)).strip(),
+                    bind_user=str(body.get("bind_user", cur.bind_user)).strip(),
+                    bind_password=str(body.get("bind_password") if body.get("bind_password") not in (None, "") else cur.bind_password),
+                    session_ttl=cur.session_ttl,
+                    verify_tls=bool(body.get("verify_tls", cur.verify_tls)),
+                ), server.cfg.api.token)
+        ok, msg = await asyncio.to_thread(tester.test_connection_sync)
+        payload = {"ok": ok, "message": msg}
+        if not ok:
+            payload["error"] = msg
+        return web.json_response(payload, status=200 if ok else 502)
 
     # ---------------------------------------------------------------- Kira Geçmişi & BAD_ADDRESS
     def _parse_ts_param(val: str | None) -> float | None:

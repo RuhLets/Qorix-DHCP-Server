@@ -22,3 +22,18 @@ sudo systemctl status pydhcpd      # Servis durumu
 sudo systemctl restart pydhcpd     # Yeniden başlat
 sudo journalctl -u pydhcpd -f      # Canlı loglar
 ```
+
+## Sistemden Tamamen Kaldırma
+Betik ile kaldırmak için:
+```bash
+sudo bash deploy/uninstall-qorixdhcp.sh --yes
+```
+*(Ayar ve veritabanını korumak isterseniz `--keep-data` parametresi ekleyin.)*
+
+Betik olmadan doğrudan komutlarla tamamen kaldırmak için:
+```bash
+sudo systemctl disable --now pydhcpd
+sudo rm -rf /etc/systemd/system/pydhcpd.service /usr/local/bin/pydhcpd /opt/pydhcpd /etc/pydhcpd /var/lib/pydhcpd /var/log/pydhcpd
+sudo systemctl daemon-reload
+sudo userdel pydhcpd 2>/dev/null || true
+```

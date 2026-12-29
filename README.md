@@ -99,6 +99,15 @@ Varsayılan giriş: **`admin` / `admin123`** *(ilk girişte kullanıcılar ekran
 sudo bash deploy/update-qorixdhcp.sh
 ```
 
+### Sistemden Tamamen Kaldırma
+Kurulu Qorix DHCP servisini, uygulama dosyalarını, yapılandırmayı, veritabanını, logları, sistem kullanıcısını ve UFW kurallarını tamamen kaldırmak için:
+
+```bash
+sudo bash deploy/uninstall-qorixdhcp.sh --yes
+```
+
+*(Ayar ve veritabanını koruyarak yalnızca servisi kaldırmak için `--keep-data` ekleyin. Betik olmadan tek komutla manuel kaldırmak için: `sudo systemctl disable --now pydhcpd; sudo rm -rf /etc/systemd/system/pydhcpd.service /usr/local/bin/pydhcpd /opt/pydhcpd /etc/pydhcpd /var/lib/pydhcpd /var/log/pydhcpd; sudo systemctl daemon-reload; sudo userdel pydhcpd 2>/dev/null || true`)*
+
 ---
 
 ## Servis ve CLI Komutları

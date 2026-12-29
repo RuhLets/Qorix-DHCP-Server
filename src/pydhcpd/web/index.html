@@ -750,7 +750,7 @@ async function api(path, opts = {}) {
     throw new Error('Yetkisiz');
   }
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  if (!res.ok) throw new Error(data.error || data.message || ('HTTP ' + res.status));
   return data;
 }
 async function doUserLogin() {
@@ -1976,15 +1976,16 @@ function viewIntegrations() {
       <div class="groupbox"><div class="groupbox-hdr"><span>Active Directory (LDAP/LDAPS)</span>${ad.enabled?'<span class="tag t-ok">Etkin</span>':'<span class="tag t-muted">Kapalı</span>'}</div><div class="groupbox-body">
         <div class="frow"><label class="chk"><input type="checkbox" id="adEnabled" ${ad.enabled?'checked':''}> AD Girişini Etkinleştir</label></div>
         <div class="two-col">
-          <div class="frow"><label>DC Sunucu</label><input id="adServer" value="${ad.server||''}"></div>
+          <div class="frow"><label>DC Sunucu</label><input id="adServer" value="${esc(ad.server||'')}" placeholder="dc01.kurum.local veya 10.x.x.x"></div>
           <div class="frow"><label>Port</label><input id="adPort" type="number" value="${ad.port||389}"></div>
-          <div class="frow"><label>Domain</label><input id="adDomain" value="${ad.domain||''}"></div>
-          <div class="frow"><label>Base DN</label><input id="adBaseDn" value="${ad.base_dn||''}"></div>
+          <div class="frow"><label>Domain</label><input id="adDomain" value="${esc(ad.domain||'')}" placeholder="kurum.local"></div>
+          <div class="frow"><label>Base DN</label><input id="adBaseDn" value="${esc(ad.base_dn||'')}" placeholder="DC=kurum,DC=local"></div>
         </div>
-        <div class="frow"><label>Admin Grubu DN</label><input id="adGroup" value="${ad.admin_group||''}"></div>
-        <div class="two-col"><div class="frow"><label>Servis Hesabı</label><input id="adBindUser" value="${ad.bind_user||''}"></div><div class="frow"><label>Parola</label><input id="adBindPass" type="password"></div></div>
-        <div style="display:flex;gap:12px;margin-bottom:10px"><label class="chk"><input type="checkbox" id="adSsl" ${ad.use_ssl?'checked':''}> LDAPS</label><label class="chk"><input type="checkbox" id="adTls" ${ad.start_tls?'checked':''}> StartTLS</label><label class="chk"><input type="checkbox" id="adVerify" ${ad.verify_tls?'checked':''}> TLS Doğrula</label></div>
+        <div class="frow"><label>Admin Grubu DN</label><input id="adGroup" value="${esc(ad.admin_group||'')}" placeholder="CN=DHCP Admins,CN=Users,DC=kurum,DC=local"></div>
+        <div class="two-col"><div class="frow"><label>Servis Hesabı</label><input id="adBindUser" value="${esc(ad.bind_user||'')}" placeholder="svc_dhcp@kurum.local"></div><div class="frow"><label>Parola</label><input id="adBindPass" type="password" placeholder="${ad.has_bind_password?'(kayıtlı parola korunur)':'Servis hesabı parolası'}"></div></div>
+        <div style="display:flex;gap:12px;margin-bottom:10px"><label class="chk"><input type="checkbox" id="adSsl" ${ad.use_ssl?'checked':''} onchange="onAdTlsToggle('ssl')"> LDAPS (636)</label><label class="chk"><input type="checkbox" id="adTls" ${ad.start_tls?'checked':''} onchange="onAdTlsToggle('tls')"> StartTLS (389)</label><label class="chk"><input type="checkbox" id="adVerify" ${ad.verify_tls?'checked':''}> TLS Doğrula</label></div>
         <button class="btn btn-xs" onclick="saveAdConfig()">Kaydet</button> <button class="btn btn-sec btn-xs" onclick="testAdConn()">Test Et</button>
+        <div id="adTestResult" style="display:none;margin-top:8px;padding:6px 8px;border:1px solid var(--border);font-size:11.5px;line-height:1.45"></div>
       </div></div>
       <div class="groupbox"><div class="groupbox-hdr"><span>Syslog / SIEM & Prometheus</span>${sl.enabled?'<span class="tag t-ok">Etkin</span>':'<span class="tag t-muted">Kapalı</span>'}</div><div class="groupbox-body">
         <div class="frow"><label class="chk"><input type="checkbox" id="slEnabled" ${sl.enabled?'checked':''}> Syslog İletimini Etkinleştir</label></div>
@@ -2475,10 +2476,42 @@ async function submitTotpDisable() {
   } catch (e) { toast(e.message, true); }
 }
 async function deleteUser(u) { if (await uiConfirm(`'${u}' silinsin mi?`)) { try { await api(`/api/v1/users/${encodeURIComponent(u)}`, { method:'DELETE' }); toast('Silindi'); refreshAll(); } catch (e) { toast(e.message, true); } } }
-async function saveAdConfig() {
-  try { await api('/api/v1/ad', { method:'PUT', body: JSON.stringify({ enabled: document.getElementById('adEnabled').checked, server: document.getElementById('adServer').value.trim(), port: Number(document.getElementById('adPort').value||389), domain: document.getElementById('adDomain').value.trim(), base_dn: document.getElementById('adBaseDn').value.trim(), admin_group: document.getElementById('adGroup').value.trim(), bind_user: document.getElementById('adBindUser').value.trim(), bind_password: document.getElementById('adBindPass').value, use_ssl: document.getElementById('adSsl').checked, start_tls: document.getElementById('adTls').checked, verify_tls: document.getElementById('adVerify').checked }) }); toast('AD kaydedildi'); refreshAll(); } catch (e) { toast(e.message, true); }
+function onAdTlsToggle(kind) {
+  const ssl = document.getElementById('adSsl'), tls = document.getElementById('adTls'), port = document.getElementById('adPort');
+  if (kind === 'ssl' && ssl.checked) { tls.checked = false; if (!port.value || Number(port.value) === 389) port.value = 636; }
+  else if (kind === 'ssl' && !ssl.checked && Number(port.value) === 636) { port.value = 389; }
+  else if (kind === 'tls' && tls.checked) { ssl.checked = false; if (!port.value || Number(port.value) === 636) port.value = 389; }
 }
-async function testAdConn() { try { const r = await api('/api/v1/ad/test', { method:'POST' }); toast(r.message); } catch (e) { toast(e.message, true); } }
+function _adFormPayload() {
+  return {
+    enabled: document.getElementById('adEnabled').checked,
+    server: document.getElementById('adServer').value.trim(),
+    port: Number(document.getElementById('adPort').value || 389),
+    domain: document.getElementById('adDomain').value.trim(),
+    base_dn: document.getElementById('adBaseDn').value.trim(),
+    admin_group: document.getElementById('adGroup').value.trim(),
+    bind_user: document.getElementById('adBindUser').value.trim(),
+    bind_password: document.getElementById('adBindPass').value,
+    use_ssl: document.getElementById('adSsl').checked,
+    start_tls: document.getElementById('adTls').checked,
+    verify_tls: document.getElementById('adVerify').checked,
+  };
+}
+async function saveAdConfig() {
+  try { await api('/api/v1/ad', { method:'PUT', body: JSON.stringify(_adFormPayload()) }); toast('AD kaydedildi'); refreshAll(); } catch (e) { toast(e.message, true); }
+}
+async function testAdConn() {
+  const box = document.getElementById('adTestResult');
+  if (box) { box.style.display = ''; box.style.background = 'var(--bar)'; box.innerHTML = 'Bağlantı test ediliyor...'; }
+  try {
+    const r = await api('/api/v1/ad/test', { method:'POST', body: JSON.stringify(_adFormPayload()) });
+    toast(r.message);
+    if (box) { box.style.background = 'rgba(22,163,74,.1)'; box.innerHTML = `<span class="tag t-ok">Başarılı</span> ${esc(r.message)}`; }
+  } catch (e) {
+    toast(e.message, true);
+    if (box) { box.style.background = 'rgba(220,38,38,.1)'; box.innerHTML = `<span class="tag t-err">Hata</span> ${esc(e.message)}`; }
+  }
+}
 async function saveSyslogConfig() {
   try { await api('/api/v1/syslog', { method:'PUT', body: JSON.stringify({ enabled: document.getElementById('slEnabled').checked, server: document.getElementById('slServer').value.trim(), port: Number(document.getElementById('slPort').value||514), protocol: document.getElementById('slProto').value, format: document.getElementById('slFormat').value, facility: document.getElementById('slFacility').value.trim(), app_name: document.getElementById('slApp').value.trim() }) }); toast('Syslog kaydedildi'); refreshAll(); } catch (e) { toast(e.message, true); }
 }

@@ -158,3 +158,19 @@ sudo ss -tulnp | grep -E ':(67|80|443|547|647)\b'
 - **UDP 67 portu dolu hatası:** Sunucuda daha önce `isc-dhcp-server`, `kea-dhcp4-server` veya `dnsmasq` kuruluysa durdurup devre dışı bırakın: `sudo systemctl disable --now isc-dhcp-server`.
 - **İstemci farklı VLAN'dan IP alamıyor:** İlgili VLAN'ın havuzunun **Aktif** olduğundan ve switch SVI arayüzünde `ip helper-address` adresinin doğru tanımlandığından emin olun. **Canlı Paket İzleyici** üzerinden `DISCOVER` paketinin ulaşıp ulaşmadığını kontrol edin.
 - **Sunucu yeniden başladığında otomatik açılış:** Kurulum betiği servisi `systemctl enable pydhcpd` ile etkinleştirir; elektrik kesintisi veya reboot sonrası ağ hazır olduğunda servis otomatik başlar.
+
+### Sistemden Tamamen Kaldırma
+Kurulu bir sunucudan Qorix DHCP'yi servis, uygulama, yapılandırma, veritabanı, loglar ve kullanıcı hesabıyla birlikte tamamen temizlemek için:
+
+```bash
+sudo bash deploy/uninstall-qorixdhcp.sh --yes
+```
+
+- Yalnızca uygulamayı kaldırıp `/etc/pydhcpd`, `/var/lib/pydhcpd` ve `/var/log/pydhcpd` dizinlerini korumak için `--keep-data` kullanın.
+- Kaldırma betiği elinizde yoksa tek seferde manuel temizlik için:
+  ```bash
+  sudo systemctl disable --now pydhcpd
+  sudo rm -rf /etc/systemd/system/pydhcpd.service /usr/local/bin/pydhcpd /opt/pydhcpd /etc/pydhcpd /var/lib/pydhcpd /var/log/pydhcpd
+  sudo systemctl daemon-reload
+  sudo userdel pydhcpd 2>/dev/null || true
+  ```

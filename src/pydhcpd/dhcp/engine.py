@@ -1463,14 +1463,18 @@ class DHCPServer:
         cur = self.cfg.active_directory
         enabled = bool(body.get("enabled", cur.enabled))
         server = str(body.get("server", cur.server)).strip()
+        use_ssl = bool(body.get("use_ssl", cur.use_ssl))
+        start_tls = bool(body.get("start_tls", cur.start_tls))
         if enabled and not server:
             raise ValueError("Active Directory etkinleştirilirken DC sunucu adresi gerekli")
+        if use_ssl and start_tls:
+            raise ValueError("LDAPS (SSL) ve StartTLS aynı anda etkinleştirilemez")
         self.cfg.active_directory = ActiveDirectorySettings(
             enabled=enabled,
             server=server,
             port=int(body.get("port", cur.port)),
-            use_ssl=bool(body.get("use_ssl", cur.use_ssl)),
-            start_tls=bool(body.get("start_tls", cur.start_tls)),
+            use_ssl=use_ssl,
+            start_tls=start_tls,
             domain=str(body.get("domain", cur.domain)).strip(),
             base_dn=str(body.get("base_dn", cur.base_dn)).strip(),
             admin_group=str(body.get("admin_group", cur.admin_group)).strip(),

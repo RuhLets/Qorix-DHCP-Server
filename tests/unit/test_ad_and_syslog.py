@@ -107,13 +107,33 @@ class SyslogAndAdTests(unittest.TestCase):
                             break
                     self.assertTrue(any("Syslog Test Message" in p for p in pkts), pkts)
 
-                    # Canlı AD yapılandırma
+                    # Canlı AD yapılandırma & form override ile /ad/test tanı mesajı
                     async with http.put(f"{base}/api/v1/ad", headers=ad_hdr, json={
                         "enabled": True, "server": "dc01.kurum.local", "port": 636, "use_ssl": True,
                         "domain": "kurum.local", "admin_group": "CN=DHCP Administrators,CN=Users,DC=kurum,DC=local"
                     }) as r:
                         self.assertEqual(r.status, 200)
                         self.assertTrue((await r.json())["use_ssl"])
+
+                    # Hem use_ssl hem start_tls aynı anda seçilemez -> 400
+                    async with http.put(f"{base}/api/v1/ad", headers=ad_hdr, json={
+                        "enabled": True, "server": "127.0.0.1", "use_ssl": True, "start_tls": True,
+                    }) as r:
+                        self.assertEqual(r.status, 400)
+
+                    # Bağlantı hatasında 502 hem message hem error alanı döndürmeli (HTTP 502 maskelemesi yok)
+                    async with http.post(f"{base}/api/v1/ad/test", headers=ad_hdr, json={
+                        "server": "127.0.0.1", "port": 19389, "use_ssl": False, "start_tls": False,
+                    }) as r:
+                        self.assertEqual(r.status, 502)
+                        td = await r.json()
+                        self.assertFalse(td["ok"])
+                        self.assertEqual(td["error"], td["message"])
+                        self.assertIn("ulaşılamadı", td["error"])
+
+                    self.assertEqual(ad._bind_identity("svc"), ("svc@kurum.local", "svc"))
+                    self.assertEqual(ad._bind_identity("CN=svc,DC=kurum,DC=local"),
+                                     ("CN=svc,DC=kurum,DC=local", "CN=svc,DC=kurum,DC=local"))
             finally:
                 await server.stop()
                 rx.close()
