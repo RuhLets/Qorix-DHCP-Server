@@ -258,7 +258,9 @@
   <span class="sb-item" id="sbCounts">0 Havuz • 0 Aktif Kira • 0 Rezervasyon</span>
   <span class="sb-sep"></span>
   <span class="sb-item" id="sbAlerts"></span>
-  <span class="sb-item mono" id="sbClock" style="margin-left:auto">--:--:--</span>
+  <span class="sb-item mono" id="sbVersion" style="margin-left:auto;color:var(--muted)">v-</span>
+  <span class="sb-sep"></span>
+  <span class="sb-item mono" id="sbClock">--:--:--</span>
 </div>
 
 <div class="ctx-menu" id="ctxMenu"></div>
@@ -1006,6 +1008,8 @@ function renderStatusBar() {
   document.getElementById('sbCounts').textContent = `${s.scopes.length} Havuz • ${activeV4} Aktif Kira • ${STATE.reservations.length} Rezervasyon`;
   const al = (s.alerts || []).length;
   document.getElementById('sbAlerts').innerHTML = al ? `<span class="tag t-warn" style="cursor:pointer" onclick="selectNode('server')">${al} Uyarı</span>` : '<span style="color:var(--ok)">Uyarı yok</span>';
+  const verEl = document.getElementById('sbVersion');
+  if (verEl) verEl.textContent = s.version ? `v${s.version}` : '-';
 }
 
 function setView(crumb, actsHtml, bodyHtml) {
