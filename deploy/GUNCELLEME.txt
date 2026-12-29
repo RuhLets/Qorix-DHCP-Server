@@ -26,3 +26,43 @@ Kurulum Adımları (Ubuntu Sunucuda)
 
 5. Tarayıcıda Ctrl+F5 ile sayfayı yenileyin.
    (HA çifti kullanıyorsanız aynı işlemi ikincil sunucuda da uygulayın.)
+
+
+HTTPS / TLS Sertifikası Alma ve Yükleme Rehberi
+===============================================
+Qorix DHCP Web arayüzü (port 443) PEM biçiminde sertifika (.pem/.crt)
+ve şifresiz özel anahtar (.key) kabul eder.
+
+1) Kurum CA (AD CS / OpenSSL) İçin CSR + Özel Anahtar Oluşturma (SAN dahil):
+   openssl req -new -newkey rsa:2048 -nodes \
+     -keyout qorix-dhcp.key -out qorix-dhcp.csr \
+     -subj "/CN=dhcp.kurum.local/O=Kurum" \
+     -addext "subjectAltName=DNS:dhcp.kurum.local,IP:172.16.0.10"
+
+   * Üretilen qorix-dhcp.csr dosyasını kurum CA (ör. Windows AD CS) üzerinden
+     "Web Server" şablonu ile Base-64 encoded (.cer / .pem) olarak imzalatın.
+   * İndirilen sertifika ile qorix-dhcp.key dosyasını Web panelinden yükleyin.
+
+2) Windows CA / IIS (.pfx) Sertifikasını PEM'e Dönüştürme:
+   openssl pkcs12 -in sertifika.pfx -clcerts -nokeys -out cert.pem
+   openssl pkcs12 -in sertifika.pfx -nocerts -nodes -out key.pem
+   # Ara/Kök CA zinciri de dahil edilecekse:
+   openssl pkcs12 -in sertifika.pfx -cacerts -nokeys -nodes -out chain.pem
+   cat cert.pem chain.pem > fullchain.pem
+
+3) İç Ağ İçin SAN Destekli Öz-İmzalı Sertifika Üretme:
+   openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+     -keyout key.pem -out cert.pem \
+     -subj "/CN=dhcp.kurum.local/O=Qorix" \
+     -addext "subjectAltName=DNS:dhcp.kurum.local,IP:172.16.0.10"
+
+4) Yükleme ve Etkinleştirme:
+   - Web Paneli: Sistem ve Entegrasyon -> TLS Sertifikası ekranından
+     sertifika (.pem/.crt) ve şifresiz özel anahtar (.key) dosyalarını seçip
+     "Doğrula ve Yükle" butonuna tıklayın.
+   - Ardından sunucuda servisi yeniden başlatın:
+       sudo systemctl restart pydhcpd
+
+   Not: LDAPS kullanıyorsanız, kurum CA kök sertifikasını Ubuntu güven
+   deposuna eklemek için .crt dosyasını /usr/local/share/ca-certificates/
+   altına kopyalayıp "sudo update-ca-certificates" çalıştırabilirsiniz.

@@ -128,6 +128,7 @@ DHCP seçenekleri (Router, DNS, Domain, NTP, PXE vb.) aşağıdaki öncelik sır
 - **Syslog (SIEM) ve Prometheus:** Aynı ekrandan Graylog, Wazuh, QRadar vb. SIEM sistemlerine RFC 5424/3164 Syslog iletimi açılabilir; Zabbix/Grafana/Prometheus için `/metrics` uç noktası Bearer token ile kullanılabilir.
 - **Dinamik DNS (DDNS):** **Dinamik DNS & Yedekleme** ekranından RFC 2136 + TSIG + DHCID (Name Protection) ayarları yapılandırılır.
 - **Windows Server'dan Taşıma:** Windows DHCP sunucusunda `Export-DhcpServer -File dhcp.xml -Force` ile alınan dosya **Windows XML İçe Aktar** üzerinden önizlenip tek seferde aktarılabilir.
+- **HTTPS / TLS Sertifikası Alma ve Yükleme:** Kurum CA (AD CS) veya PFX sertifikası kullanmak için CSR üretip (`openssl req -new -newkey rsa:2048 -nodes -keyout qorix.key -out qorix.csr -addext "subjectAltName=DNS:...,IP:..."`) ya da PFX'i PEM'e çevirip (`openssl pkcs12 -in dosya.pfx -clcerts -nokeys -out cert.pem` / `-nocerts -nodes -out key.pem`) **Sistem ve Entegrasyon > TLS Sertifikası** ekranından yükleyin ve `sudo systemctl restart pydhcpd` çalıştırın.
 - **Yedekleme ve Geri Yükleme:** Sistem 6 saatte bir otomatik yedek alır; istenildiğinde **Yeni Yedek** ile anlık yedek alınabilir veya listedeki bir yedekten tek tıkla geri dönülebilir.
 
 ---

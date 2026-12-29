@@ -2084,6 +2084,17 @@ function viewTls() {
             Sertifika ve özel anahtar kaydedilmeden önce kriptografik olarak doğrulanır. Yükleme sonrası servisi yeniden başlatın (<span class="mono">sudo systemctl restart pydhcpd</span>).
           </div>
           <button class="btn btn-xs" onclick="uploadTlsCert()">Doğrula ve Yükle</button>
+          <details style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px;font-size:11.5px;color:var(--muted)">
+            <summary style="cursor:pointer;font-weight:600;color:var(--text)">Sertifika nasıl alınır / dönüştürülür?</summary>
+            <div style="margin-top:6px;line-height:1.55">
+              <b>1. Kurum CA (AD CS) için CSR üretme (SAN dahil):</b>
+              <pre class="mono" style="margin:4px 0 8px;padding:6px;background:var(--bar);border:1px solid var(--border);overflow:auto">openssl req -new -newkey rsa:2048 -nodes -keyout qorix.key -out qorix.csr -subj "/CN=dhcp.kurum.local" -addext "subjectAltName=DNS:dhcp.kurum.local,IP:172.16.0.10"</pre>
+              <b>2. PFX (.pfx) dosyasını PEM + şifresiz Key'e çevirme:</b>
+              <pre class="mono" style="margin:4px 0 8px;padding:6px;background:var(--bar);border:1px solid var(--border);overflow:auto">openssl pkcs12 -in sertifika.pfx -clcerts -nokeys -out cert.pem
+openssl pkcs12 -in sertifika.pfx -nocerts -nodes -out key.pem</pre>
+              <span>İmzalatılan <code>.cer/.pem</code> ve <code>key.pem</code> dosyalarını yukarıdan seçip <b>Doğrula ve Yükle</b>'ye basın.</span>
+            </div>
+          </details>
         </div>
       </div>
     </div>`);
