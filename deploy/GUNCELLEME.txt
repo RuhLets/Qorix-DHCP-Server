@@ -8,12 +8,14 @@ başlatır.
 
 Kurulum Adımları (Ubuntu Sunucuda)
 ----------------------------------
-1. pydhcpd-guncelleme.tar.gz dosyasını sunucuya kopyalayın (ör. /tmp).
+1. pydhcpd-guncelleme.zip dosyasını sunucuya kopyalayın (ör. /tmp).
 2. Aşağıdaki komutları çalıştırın:
 
-   tar -xzf pydhcpd-guncelleme.tar.gz
+   unzip -q pydhcpd-guncelleme.zip
    cd pydhcpd-guncelleme
    sudo bash update-qorixdhcp.sh
+
+   *(Sunucuda unzip kurulu değilse: python3 -m zipfile -e pydhcpd-guncelleme.zip .)*
 
 3. Servisin aktif olduğunu doğrulayın:
 
@@ -22,7 +24,7 @@ Kurulum Adımları (Ubuntu Sunucuda)
 4. Geçici klasörü temizleyebilirsiniz:
 
    cd ~
-   rm -rf pydhcpd-guncelleme pydhcpd-guncelleme.tar.gz
+   rm -rf pydhcpd-guncelleme pydhcpd-guncelleme.zip
 
 5. Tarayıcıda Ctrl+F5 ile sayfayı yenileyin.
    (HA çifti kullanıyorsanız aynı işlemi ikincil sunucuda da uygulayın.)

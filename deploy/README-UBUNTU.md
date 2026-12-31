@@ -5,10 +5,11 @@ Paketi sunucuya kopyaladıktan sonra:
 
 ```bash
 mkdir -p /tmp/pydhcpd-install
-tar -xzf pydhcpd-ubuntu.tar.gz -C /tmp/pydhcpd-install
-cd /tmp/pydhcpd-install
+unzip -q pydhcpd-ubuntu.zip -d /tmp/pydhcpd-install
+cd /tmp/pydhcpd-install/pydhcpd
 sudo bash deploy/install-qorixdhcp.sh
 ```
+*(Sunucuda `unzip` kurulu değilse: `python3 -m zipfile -e pydhcpd-ubuntu.zip /tmp/pydhcpd-install`)*
 
 - Tek arayüz belirtmek için: `sudo bash deploy/install-qorixdhcp.sh ens192`
 - Çoklu arayüz için: `sudo bash deploy/install-qorixdhcp.sh ens192,ens192.110`

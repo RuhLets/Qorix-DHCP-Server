@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Qorix DHCP — Mevcut Kurulumu Yerinde Güncelleme Betiği (Ayarlara ve Veritabanına Dokunmaz)
 # Kullanım:
-#   tar -xzf pydhcpd-guncelleme.tar.gz
+#   unzip -q pydhcpd-guncelleme.zip
 #   cd pydhcpd-guncelleme
 #   sudo bash update-qorixdhcp.sh
 set -euo pipefail

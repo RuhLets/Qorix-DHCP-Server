@@ -7,10 +7,10 @@ Bu doküman, Ubuntu Server (22.04 / 24.04) üzerinde çalışan Qorix DHCP sunuc
 ## 1. Kurulum ve İlk Giriş
 
 ### 1.1. Sunucuya Kurulum
-Kurulum paketini (`pydhcpd-ubuntu.tar.gz`) Ubuntu sunucuya kopyaladıktan sonra aşağıdaki komutları çalıştırın:
+Kurulum paketini (`pydhcpd-ubuntu.zip`) Ubuntu sunucuya kopyaladıktan sonra aşağıdaki komutları çalıştırın:
 
 ```bash
-tar -xzf pydhcpd-ubuntu.tar.gz
+unzip -q pydhcpd-ubuntu.zip
 cd pydhcpd
 sudo bash deploy/install-qorixdhcp.sh
 ```
