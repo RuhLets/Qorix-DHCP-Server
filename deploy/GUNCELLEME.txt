@@ -1,10 +1,41 @@
-Qorix DHCP — Yerinde Güncelleme Talimatı
-========================================
+Qorix DHCP — Yerinde Güncelleme Talimatı ve Sürüm Notları (v1.0.2)
+====================================================================
 
 Bu güncelleme mevcut ayarlarınıza (/etc/pydhcpd/config.yaml), TLS
 sertifikalarınıza ve veritabanınıza (/var/lib/pydhcpd/leases.db)
 DOKUNMAZ; yalnızca uygulama dosyalarını yeniler ve servisi yeniden
 başlatır.
+
+Bu Güncelleme Paketindeki Değişiklikler
+---------------------------------------
+1. Active Directory (AD) Bağlantı ve 502 Teşhis Düzeltmeleri:
+   - AD "Test Et" ucundaki HTTP 502 hatasının gerçek sebebini gizleyen
+     maskeleme giderildi; artık formdaki güncel bilgilerle test yapılır
+     ve varsa DC / sertifika / yetki hatası tam metin olarak gösterilir.
+   - Servis hesabında kullanici@domain / tam DN desteği, auto_referrals=False,
+     get_info=NONE, LDAPS (636) / StartTLS (389) otomatik port geçişi ile
+     bind sonrası Base DN ve Admin Grubu DN doğrulaması eklendi.
+
+2. Güvenlik ve Uyumluluk İyileştirmeleri (Mevcut Sistemleri Kitlemeden):
+   - Güçlü Parola Politikası: En az 8 karakter, büyük/küçük harf, rakam ve
+     özel karakter zorunluluğu, son 3 parola geçmişi ve ilk girişte zorunlu
+     parola değiştirme akışı.
+   - İki Faktörlü Doğrulama (TOTP 2FA): Kullanıcı bazlı isteğe bağlı 6 haneli
+     Authenticator doğrulaması (Parola & 2FA menüsü) ve yönetici 2FA sıfırlama.
+   - Oturum Güvenliği: 15 dakika (900 sn) hareketsizlik zaman aşımı (arka plan
+     yenilemeleri sayacı sıfırlamaz), çıkışta sunucu tarafı token iptali ve
+     yönetici için aktif oturumları kapatma.
+   - Denetim Kaydı Bütünlüğü: DhcpSrvLog-*.log satırlarına SHA-256 hash zinciri
+     eklendi; eski 8 sütunlu kayıtlar korunarak atlanır ve Web panelinde
+     "Bütünlük Doğrula" kontrolü sunar.
+
+3. Arayüz, Yönetim ve Dağıtım İyileştirmeleri:
+   - Sağ alt durum çubuğunda saatin hemen solunda aktif sunucu sürümü (v1.0.2)
+     gösterimi eklendi.
+   - Sistem -> TLS Sertifikası ekranına CSR ve PFX->PEM dönüştürme rehberi eklendi.
+   - Kurumsal betikler (update-qorixdhcp.sh, uninstall-qorixdhcp.sh) güncellendi;
+     Python bağımlılık doğrulaması eklendi ve arşivler .zip formatına alındı.
+
 
 Kurulum Adımları (Ubuntu Sunucuda)
 ----------------------------------
